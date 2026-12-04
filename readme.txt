@@ -2,7 +2,7 @@
 Contributors: perssoderlind
 Tags: search, block, live search, facets, loupe
 Requires at least: 7.0
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 8.3
 Requires Plugins: loupe-search
 Stable tag: 1.3.2
