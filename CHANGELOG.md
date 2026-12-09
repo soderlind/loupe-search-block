@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Filter heading** setting: a heading above the facets with a **Reset** button that clears all checked facets.
+- `loupe_search_block_facet_trees` filter to show a facet as a two-level tree (parents with indented children).
+- `loupe_search_block_hit_meta` filter to add label/value lines under each result.
+- The results list's `start` attribute follows the page, so numbering with `counter(list-item)` continues across pages.
+
 ## [1.3.3] - 2026-12-04
 
 ### Changed

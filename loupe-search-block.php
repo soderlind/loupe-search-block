@@ -30,9 +30,11 @@ const VERSION = '1.3.3';
 const FILE    = __FILE__;
 
 require_once __DIR__ . '/includes/class-config.php';
+require_once __DIR__ . '/includes/class-hit-meta.php';
 
 add_action( 'init', __NAMESPACE__ . '\\register_block' );
 add_action( 'enqueue_block_editor_assets', __NAMESPACE__ . '\\editor_data' );
+add_filter( 'rest_post_dispatch', [ Hit_Meta::class, 'add' ], 10, 3 );
 
 /**
  * Register the block from the build folder.

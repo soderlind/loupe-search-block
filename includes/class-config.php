@@ -267,6 +267,44 @@ final class Config {
 	}
 
 	/**
+	 * Path separators of the facet fields to show as a tree.
+	 *
+	 * @param array<int,string> $fields Facet fields.
+	 * @return array<string,string> Field => separator.
+	 */
+	public static function facet_trees( array $fields ): array {
+		/**
+		 * Filters the facet fields shown as a tree.
+		 *
+		 * Each value of a tree field is a full path, such as "Law › Civil law".
+		 * Index every ancestor path as well ("Law"), so a parent counts and
+		 * matches everything beneath it.
+		 *
+		 * @since 1.4.0
+		 * @param array<string,string> $trees  Field => path separator, e.g. `[ 'my_subjects' => ' › ' ]`.
+		 * @param array<int,string>    $fields Facet fields the block shows.
+		 */
+		return self::tree_separators( $fields, apply_filters( 'loupe_search_block_facet_trees', [], $fields ) );
+	}
+
+	/**
+	 * Keep the non-empty string separators of fields the block shows.
+	 *
+	 * @param array<int,string> $fields Facet fields.
+	 * @param mixed             $trees  Filtered value.
+	 * @return array<string,string>
+	 */
+	public static function tree_separators( array $fields, $trees ): array {
+		$out = [];
+		foreach ( is_array( $trees ) ? $trees : [] as $field => $separator ) {
+			if ( in_array( (string) $field, $fields, true ) && is_string( $separator ) && '' !== $separator ) {
+				$out[ (string) $field ] = $separator;
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Group labels for facet fields.
 	 *
 	 * @param array<int,string> $fields Facet fields.

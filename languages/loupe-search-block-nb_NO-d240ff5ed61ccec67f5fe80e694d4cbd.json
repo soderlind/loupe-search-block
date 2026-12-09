@@ -1,6 +1,6 @@
 {
-    "translation-revision-date": "2026-10-28 23:10+0100",
-    "generator": "WP-CLI\/2.12.0",
+    "translation-revision-date": "2026-12-09T12:35:54+00:00",
+    "generator": "WP-CLI\/3.0.1",
     "source": "build\/search\/index.js",
     "domain": "messages",
     "locale_data": {
@@ -93,6 +93,12 @@
             ],
             "Filters": [
                 "Filtre"
+            ],
+            "Filter heading": [
+                "Overskrift for filtre"
+            ],
+            "Shown above the facets with a Reset button. Leave empty for no heading.": [
+                "Vises over fasettene sammen med en Nullstill-knapp. La feltet st\u00e5 tomt for ingen overskrift."
             ],
             "Post type filter": [
                 "Filter for innholdstype"

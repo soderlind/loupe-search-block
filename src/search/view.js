@@ -92,6 +92,16 @@ const { state, actions } = store( 'loupe-search/search', {
 		get hasPages() {
 			return getContext().totalPages > 1;
 		},
+		get resultStart() {
+			const ctx = getContext();
+			return ( Math.max( 1, ctx.page ) - 1 ) * ctx.perPage + 1;
+		},
+		get hasSelection() {
+			const ctx = getContext();
+			return Object.keys( ctx.selected ).some(
+				( field ) => selectedValues( ctx.selected, field ).length > 0
+			);
+		},
 		get hasPrev() {
 			return getContext().page > 1;
 		},
@@ -204,6 +214,13 @@ const { state, actions } = store( 'loupe-search/search', {
 			actions.search( false );
 		},
 
+		clearFacets() {
+			const ctx = getContext();
+			ctx.selected = {};
+			ctx.page = 1;
+			actions.search( false );
+		},
+
 		prevPage() {
 			const ctx = getContext();
 			if ( ctx.page > 1 ) {
@@ -290,7 +307,8 @@ const { state, actions } = store( 'loupe-search/search', {
 					facets,
 					ctx.selected,
 					ctx.facetLabels,
-					ctx.valueLabels
+					ctx.valueLabels,
+					ctx.facetTrees
 				);
 			} catch {
 				if ( id === ctx.requestId ) {

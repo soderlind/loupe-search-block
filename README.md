@@ -60,6 +60,7 @@ The editor canvas previews the search form and controls enabled for that block. 
 | Author filter | On | Checkbox filter showing author names |
 | Custom field facets | On | Checkbox filters for other eligible filterable fields |
 | Custom field checkboxes | All | Shown under **Custom field facets**. Tick the custom fields this block shows as facets. Only fields Loupe Search reports as Filterable are listed. **Reset to all fields** brings back the default, which also includes fields made filterable later |
+| Filter heading | Empty | Heading above the facets, with a **Reset** button that clears all checked facets. Leave empty for no heading |
 | Date filter | Off | Published **From** and **To** date inputs |
 | Sort options | On | Offers the sort orders allowed by your field settings |
 | Default sort | Relevance | Initial result order; falls back to Relevance if unavailable |
@@ -99,6 +100,24 @@ add_filter( 'loupe_search_block_facet_label', function ( string $label, string $
 ```
 
 Fields returned by `loupe_search_block_facet_fields` that are not **Filterable** are dropped.
+
+Show a field as a two-level tree with `loupe_search_block_facet_trees` (field => separator). Index each post with every path and its parent, for example `Law` and `Law › Criminal law`. Children are indented under their parent and show only their last segment; checking a parent matches every post under it. A tree field asks for up to 50 values.
+
+```php
+add_filter( 'loupe_search_block_facet_trees', function ( array $trees ) {
+	$trees['my_subject_paths'] = ' › ';
+	return $trees;
+} );
+```
+
+Add label/value lines under each result with `loupe_search_block_hit_meta`. Lines with an empty value are skipped. The block hooks into the search response only when this filter is in use.
+
+```php
+add_filter( 'loupe_search_block_hit_meta', function ( array $lines, int $post_id ) {
+	$lines[] = [ 'label' => 'Price', 'value' => (string) get_post_meta( $post_id, 'price', true ) ];
+	return $lines;
+}, 10, 2 );
+```
 
 Change the REST URL the block searches with `loupe_search_block_rest_url`, for example to add a language parameter. [Loupe Search Multilingual](https://github.com/soderlind/loupe-search-multilingual) uses it so visitors only find posts in the page's language.
 

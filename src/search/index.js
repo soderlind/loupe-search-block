@@ -263,6 +263,7 @@ function Edit( { attributes, setAttributes } ) {
 		showAuthorFilter,
 		showCustomFields,
 		customFields,
+		facetHeading,
 		showDateFilter,
 		showSort,
 		defaultSort,
@@ -309,6 +310,18 @@ function Edit( { attributes, setAttributes } ) {
 					/>
 				</PanelBody>
 				<PanelBody title={ __( 'Filters', 'loupe-search-block' ) }>
+					<TextControl
+						__next40pxDefaultSize
+						label={ __( 'Filter heading', 'loupe-search-block' ) }
+						help={ __(
+							'Shown above the facets with a Reset button. Leave empty for no heading.',
+							'loupe-search-block'
+						) }
+						value={ facetHeading }
+						onChange={ ( value ) =>
+							setAttributes( { facetHeading: value } )
+						}
+					/>
 					<ToggleControl
 						label={ __( 'Post type filter', 'loupe-search-block' ) }
 						help={ __(

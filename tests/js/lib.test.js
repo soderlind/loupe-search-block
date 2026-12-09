@@ -128,7 +128,11 @@ describe( 'buildEditorPreview', () => {
 				{
 					profiles: {
 						all: {
-							facets: [ 'taxonomy_category', 'post_author', 'price' ],
+							facets: [
+								'taxonomy_category',
+								'post_author',
+								'price',
+							],
 							sorts: [ 'relevance', 'newest' ],
 							date: true,
 						},
@@ -291,7 +295,12 @@ describe( 'disjunctiveFacetPayloads', () => {
 		expect( category.sort ).toBeUndefined();
 		expect( category.countSearch ).toBeUndefined();
 		expect( category.facets ).toEqual( [
-			{ type: 'terms', field: 'taxonomy_category', size: 10, minCount: 1 },
+			{
+				type: 'terms',
+				field: 'taxonomy_category',
+				size: 10,
+				minCount: 1,
+			},
 		] );
 		expect( category.filter.items.map( ( i ) => i.field ) ).toEqual( [
 			'post_author',
@@ -310,6 +319,25 @@ describe( 'disjunctiveFacetPayloads', () => {
 		expect(
 			disjunctiveFacetPayloads( { ...baseCtx, postType: 'post' } )
 		).toEqual( [] );
+	} );
+
+	it( 'asks for more buckets for a tree facet', () => {
+		const ctx = {
+			...baseCtx,
+			postType: 'post',
+			facetTrees: { taxonomy_category: ' › ' },
+			selected: { taxonomy_category: [ 'News' ] },
+		};
+		expect(
+			buildPayload( ctx ).facets.map( ( f ) => [ f.field, f.size ] )
+		).toEqual( [
+			[ 'taxonomy_category', 50 ],
+			[ 'taxonomy_post_tag', 10 ],
+			[ 'post_author', 10 ],
+		] );
+		expect(
+			disjunctiveFacetPayloads( ctx )[ 0 ].payload.facets[ 0 ].size
+		).toBe( 50 );
 	} );
 } );
 
@@ -430,8 +458,20 @@ describe( 'buildFacetGroups', () => {
 				field: 'taxonomy_category',
 				label: 'Categories',
 				buckets: [
-					{ value: 'News', label: 'News', count: 3 },
-					{ value: 'Sport', label: 'Sport', count: 0 },
+					{
+						value: 'News',
+						label: 'News',
+						count: 3,
+						depth: 0,
+						parentLabel: '',
+					},
+					{
+						value: 'Sport',
+						label: 'Sport',
+						count: 0,
+						depth: 0,
+						parentLabel: '',
+					},
 				],
 			},
 		] );
@@ -454,9 +494,51 @@ describe( 'buildFacetGroups', () => {
 			{ post_author: { 1: 'Per' } }
 		);
 		expect( groups[ 0 ].buckets ).toEqual( [
-			{ value: '1', label: 'Per', count: 4 },
-			{ value: '99', label: '99', count: 1 },
-			{ value: 'constructor', label: 'constructor', count: 1 },
+			{ value: '1', label: 'Per', count: 4, depth: 0, parentLabel: '' },
+			{ value: '99', label: '99', count: 1, depth: 0, parentLabel: '' },
+			{
+				value: 'constructor',
+				label: 'constructor',
+				count: 1,
+				depth: 0,
+				parentLabel: '',
+			},
+		] );
+	} );
+
+	it( 'orders a tree facet with children under their parent', () => {
+		const groups = buildFacetGroups(
+			[ 'subject' ],
+			{
+				subject: {
+					buckets: [
+						{ value: 'Law', count: 5 },
+						{ value: 'Law › Civil', count: 2 },
+						{ value: 'Art', count: 7 },
+						{ value: 'Law › Public', count: 3 },
+						{ value: 'Music › Jazz', count: 9 },
+					],
+				},
+			},
+			{ subject: [ 'Art › Film' ] },
+			{},
+			{},
+			{ subject: ' › ' }
+		);
+		expect(
+			groups[ 0 ].buckets.map( ( b ) => [
+				b.value,
+				b.label,
+				b.depth,
+				b.parentLabel,
+			] )
+		).toEqual( [
+			[ 'Music › Jazz', 'Music › Jazz', 0, '' ],
+			[ 'Art', 'Art', 0, '' ],
+			[ 'Art › Film', 'Film', 1, 'Art › ' ],
+			[ 'Law', 'Law', 0, '' ],
+			[ 'Law › Public', 'Public', 1, 'Law › ' ],
+			[ 'Law › Civil', 'Civil', 1, 'Law › ' ],
 		] );
 	} );
 } );
@@ -498,7 +580,29 @@ describe( 'toResult', () => {
 			typeLabel: 'Posts',
 			titleHtml: '<mark>Hello</mark>',
 			excerptHtml: '…say <mark>hello</mark>!',
+			meta: [],
 		} );
+	} );
+
+	it( 'keeps meta lines with a value as text', () => {
+		const result = toResult(
+			{
+				id: 4,
+				title: 'Book',
+				meta: [
+					{ label: 'Author', value: ' <b>Ann</b> ' },
+					{ label: 'Year', value: '' },
+					null,
+					{ value: 2010 },
+				],
+			},
+			opts,
+			document
+		);
+		expect( result.meta ).toEqual( [
+			{ key: '0', label: 'Author', value: '<b>Ann</b>' },
+			{ key: '2', label: '', value: '2010' },
+		] );
 	} );
 
 	it( 'escapes plain fields and decodes entities once', () => {

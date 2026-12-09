@@ -50,6 +50,7 @@ $loupe_sort_labels = [
 
 $loupe_facet_fields = array_values( array_unique( array_merge( ...array_values( array_column( $loupe_profiles, 'facets' ) ) ) ) );
 $loupe_facet_labels = Config::facet_labels( $loupe_facet_fields );
+$loupe_facet_trees  = Config::facet_trees( $loupe_facet_fields );
 $loupe_value_labels = [];
 if ( in_array( Config::AUTHOR_FIELD, $loupe_facet_fields, true ) ) {
 	$loupe_value_labels[ Config::AUTHOR_FIELD ] = (object) Config::author_names( array_keys( $loupe_types ) );
@@ -65,6 +66,7 @@ $loupe_show_sort   = ! empty( $attributes[ 'showSort' ] ) && count( $loupe_profi
 $loupe_show_date   = ! empty( $attributes[ 'showDateFilter' ] ) && in_array( true, array_column( $loupe_profiles, 'date' ), true );
 $loupe_label       = '' !== trim( (string) ( $attributes[ 'label' ] ?? '' ) ) ? (string) $attributes[ 'label' ] : __( 'Search', 'loupe-search-block' );
 $loupe_placeholder = '' !== trim( (string) ( $attributes[ 'placeholder' ] ?? '' ) ) ? (string) $attributes[ 'placeholder' ] : __( 'Search…', 'loupe-search-block' );
+$loupe_facet_title = trim( (string) ( $attributes[ 'facetHeading' ] ?? '' ) );
 $loupe_uid         = wp_unique_id( 'loupe-search-' );
 
 wp_interactivity_state(
@@ -102,6 +104,7 @@ $loupe_context = [
 	'profiles'    => $loupe_profiles,
 	'facetLabels' => (object) $loupe_facet_labels,
 	'valueLabels' => (object) $loupe_value_labels,
+	'facetTrees'  => (object) $loupe_facet_trees,
 	'q'           => '',
 	'postType'    => 'all',
 	'sort'        => $loupe_default_sort,
@@ -220,16 +223,23 @@ $loupe_wrapper = get_block_wrapper_attributes( [ 'class' => 'loupe-search-block'
 		data-wp-class--is-loading="context.loading"
 	>
 		<div class="loupe-search-block__facets" data-wp-bind--hidden="!state.hasFacets">
+			<?php if ( '' !== $loupe_facet_title ) : ?>
+				<div class="loupe-search-block__facets-header">
+					<h2 class="loupe-search-block__facets-title"><?php echo esc_html( $loupe_facet_title ); ?></h2>
+					<button type="button" class="loupe-search-block__reset" hidden data-wp-bind--hidden="!state.hasSelection" data-wp-on--click="actions.clearFacets"><?php esc_html_e( 'Reset', 'loupe-search-block' ); ?></button>
+				</div>
+			<?php endif; ?>
 			<template data-wp-each--group="context.facetGroups" data-wp-each-key="context.group.field">
 				<fieldset class="loupe-search-block__facet">
 					<legend data-wp-text="context.group.label"></legend>
 					<template data-wp-each--bucket="context.group.buckets" data-wp-each-key="context.bucket.value">
-						<label class="loupe-search-block__facet-option">
+						<label class="loupe-search-block__facet-option" data-wp-bind--data-depth="context.bucket.depth">
 							<input
 								type="checkbox"
 								data-wp-bind--checked="state.bucketChecked"
 								data-wp-on--change="actions.toggleFacet"
 							/>
+							<span class="loupe-search-block__visually-hidden" data-wp-text="context.bucket.parentLabel" data-wp-bind--hidden="!context.bucket.parentLabel"></span>
 							<span data-wp-text="context.bucket.label"></span>
 							<span class="loupe-search-block__count" data-wp-text="context.bucket.count"></span>
 						</label>
@@ -239,12 +249,20 @@ $loupe_wrapper = get_block_wrapper_attributes( [ 'class' => 'loupe-search-block'
 		</div>
 
 		<div class="loupe-search-block__main">
-			<ol class="loupe-search-block__results">
+			<ol class="loupe-search-block__results" data-wp-bind--start="state.resultStart">
 				<template data-wp-each--hit="context.results" data-wp-each-key="context.hit.id">
 					<li class="loupe-search-block__result">
 						<a class="loupe-search-block__title" data-wp-bind--href="context.hit.url" data-wp-watch="callbacks.renderTitle"></a>
 						<span class="loupe-search-block__type" data-wp-text="context.hit.typeLabel"></span>
 						<p class="loupe-search-block__excerpt" data-wp-bind--hidden="!context.hit.excerptHtml" data-wp-watch="callbacks.renderExcerpt"></p>
+						<dl class="loupe-search-block__meta" data-wp-bind--hidden="!context.hit.meta.length">
+							<template data-wp-each--line="context.hit.meta" data-wp-each-key="context.line.key">
+								<div class="loupe-search-block__meta-line">
+									<dt data-wp-text="context.line.label" data-wp-bind--hidden="!context.line.label"></dt>
+									<dd data-wp-text="context.line.value"></dd>
+								</div>
+							</template>
+						</dl>
 					</li>
 				</template>
 			</ol>
