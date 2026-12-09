@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
 Requires Plugins: loupe-search
-Stable tag: 1.3.3
+Stable tag: 1.4.0
 License: GPL-2.0-or-later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -51,6 +51,12 @@ Title sorting needs `post_title` to be *Sortable* in Settings â†’ Loupe Search â
 Yes, if Search insights is enabled in Loupe Search. Only the query a visitor settles on, or submits with Enter, is counted.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: Filter heading setting with a Reset button that clears all checked facets.
+* New: `loupe_search_block_facet_trees` filter to show a facet as a two-level tree.
+* New: `loupe_search_block_hit_meta` filter to add label/value lines under each result.
+* New: result numbering continues across pages (`ol[start]`).
 
 = 1.3.3 =
 * Tested up to WordPress 7.2.
