@@ -275,13 +275,17 @@ export function treeBuckets( buckets, separator ) {
 	const walk = ( list, depth ) =>
 		order( list ).forEach( ( b ) => {
 			const cut = b.label.lastIndexOf( separator );
+			const short = depth > 0 && cut >= 0;
 			out.push( {
 				...b,
 				depth,
-				label:
-					depth > 0 && cut >= 0
-						? b.label.slice( cut + separator.length )
-						: b.label,
+				label: short
+					? b.label.slice( cut + separator.length )
+					: b.label,
+				// Read before the short label, so same-named children stay distinct.
+				parentLabel: short
+					? b.label.slice( 0, cut + separator.length )
+					: '',
 			} );
 			walk( children.get( b.value ) || [], depth + 1 );
 		} );
@@ -357,6 +361,7 @@ export function buildFacetGroups(
 				: value,
 			count,
 			depth: 0,
+			parentLabel: '',
 		} );
 		let buckets = (
 			( facets && facets[ field ] && facets[ field ].buckets ) ||

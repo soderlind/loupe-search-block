@@ -239,6 +239,7 @@ $loupe_wrapper = get_block_wrapper_attributes( [ 'class' => 'loupe-search-block'
 								data-wp-bind--checked="state.bucketChecked"
 								data-wp-on--change="actions.toggleFacet"
 							/>
+							<span class="loupe-search-block__visually-hidden" data-wp-text="context.bucket.parentLabel" data-wp-bind--hidden="!context.bucket.parentLabel"></span>
 							<span data-wp-text="context.bucket.label"></span>
 							<span class="loupe-search-block__count" data-wp-text="context.bucket.count"></span>
 						</label>

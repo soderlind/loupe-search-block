@@ -128,7 +128,11 @@ describe( 'buildEditorPreview', () => {
 				{
 					profiles: {
 						all: {
-							facets: [ 'taxonomy_category', 'post_author', 'price' ],
+							facets: [
+								'taxonomy_category',
+								'post_author',
+								'price',
+							],
 							sorts: [ 'relevance', 'newest' ],
 							date: true,
 						},
@@ -291,7 +295,12 @@ describe( 'disjunctiveFacetPayloads', () => {
 		expect( category.sort ).toBeUndefined();
 		expect( category.countSearch ).toBeUndefined();
 		expect( category.facets ).toEqual( [
-			{ type: 'terms', field: 'taxonomy_category', size: 10, minCount: 1 },
+			{
+				type: 'terms',
+				field: 'taxonomy_category',
+				size: 10,
+				minCount: 1,
+			},
 		] );
 		expect( category.filter.items.map( ( i ) => i.field ) ).toEqual( [
 			'post_author',
@@ -449,8 +458,20 @@ describe( 'buildFacetGroups', () => {
 				field: 'taxonomy_category',
 				label: 'Categories',
 				buckets: [
-					{ value: 'News', label: 'News', count: 3, depth: 0 },
-					{ value: 'Sport', label: 'Sport', count: 0, depth: 0 },
+					{
+						value: 'News',
+						label: 'News',
+						count: 3,
+						depth: 0,
+						parentLabel: '',
+					},
+					{
+						value: 'Sport',
+						label: 'Sport',
+						count: 0,
+						depth: 0,
+						parentLabel: '',
+					},
 				],
 			},
 		] );
@@ -473,9 +494,15 @@ describe( 'buildFacetGroups', () => {
 			{ post_author: { 1: 'Per' } }
 		);
 		expect( groups[ 0 ].buckets ).toEqual( [
-			{ value: '1', label: 'Per', count: 4, depth: 0 },
-			{ value: '99', label: '99', count: 1, depth: 0 },
-			{ value: 'constructor', label: 'constructor', count: 1, depth: 0 },
+			{ value: '1', label: 'Per', count: 4, depth: 0, parentLabel: '' },
+			{ value: '99', label: '99', count: 1, depth: 0, parentLabel: '' },
+			{
+				value: 'constructor',
+				label: 'constructor',
+				count: 1,
+				depth: 0,
+				parentLabel: '',
+			},
 		] );
 	} );
 
@@ -499,14 +526,19 @@ describe( 'buildFacetGroups', () => {
 			{ subject: ' › ' }
 		);
 		expect(
-			groups[ 0 ].buckets.map( ( b ) => [ b.value, b.label, b.depth ] )
+			groups[ 0 ].buckets.map( ( b ) => [
+				b.value,
+				b.label,
+				b.depth,
+				b.parentLabel,
+			] )
 		).toEqual( [
-			[ 'Music › Jazz', 'Music › Jazz', 0 ],
-			[ 'Art', 'Art', 0 ],
-			[ 'Art › Film', 'Film', 1 ],
-			[ 'Law', 'Law', 0 ],
-			[ 'Law › Public', 'Public', 1 ],
-			[ 'Law › Civil', 'Civil', 1 ],
+			[ 'Music › Jazz', 'Music › Jazz', 0, '' ],
+			[ 'Art', 'Art', 0, '' ],
+			[ 'Art › Film', 'Film', 1, 'Art › ' ],
+			[ 'Law', 'Law', 0, '' ],
+			[ 'Law › Public', 'Public', 1, 'Law › ' ],
+			[ 'Law › Civil', 'Civil', 1, 'Law › ' ],
 		] );
 	} );
 } );
