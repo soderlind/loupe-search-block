@@ -46,15 +46,20 @@ All selectors below are scoped to the block wrapper. Add your custom class befor
 | `.loupe-search-block__status` | Search status and result count |
 | `.loupe-search-block__panel` | Results and facets panel |
 | `.loupe-search-block__facets` | Facet groups column |
+| `.loupe-search-block__facets-header` | Filter heading row (when **Filter heading** is set) |
+| `.loupe-search-block__facets-title` | Filter heading |
+| `.loupe-search-block__reset` | Reset button; hidden until a facet is checked |
 | `.loupe-search-block__facet` | A facet fieldset |
-| `.loupe-search-block__facet-option` | A facet checkbox and its label/count |
+| `.loupe-search-block__facet-option` | A facet checkbox and its label/count. In a tree facet, `[data-depth="0"]` is a parent and `[data-depth="1"]` a child |
 | `.loupe-search-block__count` | Facet result count |
 | `.loupe-search-block__main` | Main results and pagination column |
-| `.loupe-search-block__results` | Results list |
+| `.loupe-search-block__results` | Results list. Its `start` attribute follows the page, so `counter(list-item)` continues across pages |
 | `.loupe-search-block__result` | Individual result |
 | `.loupe-search-block__title` | Result title link |
 | `.loupe-search-block__type` | Result content-type label |
 | `.loupe-search-block__excerpt` | Result excerpt |
+| `.loupe-search-block__meta` | Result detail lines (`dl`) from `loupe_search_block_hit_meta` |
+| `.loupe-search-block__meta-line` | One detail line: `dt` label and `dd` value |
 | `.loupe-search-block__pagination` | Previous/next controls and page indicator |
 
 For example, style result titles and separate results with a custom accent:

@@ -67,6 +67,10 @@
         "type": "string"
       }
     },
+    "facetHeading": {
+      "type": "string",
+      "default": ""
+    },
     "showDateFilter": {
       "type": "boolean",
       "default": false

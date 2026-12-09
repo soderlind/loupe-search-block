@@ -8,6 +8,8 @@ export const DEBOUNCE_MS = 300;
 // How long results wait for the per-field facet counts after the main response.
 export const FACET_TIMEOUT_MS = 3000;
 export const FACET_SIZE = 10;
+// Loupe Search's largest facet size; a tree facet needs its parents and children.
+export const TREE_FACET_SIZE = 50;
 export const DATE_FIELD = 'post_date';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -128,7 +130,7 @@ export function buildPayload( ctx, opts = {} ) {
 		payload.facets = profile.facets.map( ( field ) => ( {
 			type: 'terms',
 			field,
-			size: FACET_SIZE,
+			size: facetSize( ctx.facetTrees, field ),
 			minCount: 1,
 		} ) );
 	}
@@ -173,7 +175,12 @@ export function disjunctiveFacetPayloads( ctx ) {
 			);
 			delete payload.sort;
 			payload.facets = [
-				{ type: 'terms', field, size: FACET_SIZE, minCount: 1 },
+				{
+					type: 'terms',
+					field,
+					size: facetSize( ctx.facetTrees, field ),
+					minCount: 1,
+				},
 			];
 			return { field, payload };
 		} );
@@ -208,6 +215,78 @@ export function mergeFacetOverrides( facets, overrides, selected ) {
 		merged[ field ] = { ...facet, buckets };
 	} );
 	return merged;
+}
+
+/**
+ * Separator of a tree facet field, or '' when the field is a flat list.
+ *
+ * @param {Object} trees Field => path separator.
+ * @param {string} field Facet field.
+ * @return {string} Separator.
+ */
+export function treeSeparator( trees, field ) {
+	return trees && Object.hasOwn( trees, field ) && trees[ field ]
+		? String( trees[ field ] )
+		: '';
+}
+
+/**
+ * Number of buckets to ask for.
+ *
+ * @param {Object} trees Field => path separator.
+ * @param {string} field Facet field.
+ * @return {number} Facet size.
+ */
+export function facetSize( trees, field ) {
+	return treeSeparator( trees, field ) ? TREE_FACET_SIZE : FACET_SIZE;
+}
+
+/**
+ * Order the buckets of a tree facet so children follow their parent, and label
+ * each with its last path segment. Values are full paths ("A › B"); a bucket
+ * whose parent is missing becomes a root and keeps its full path as label.
+ * Siblings are sorted by count, then label.
+ *
+ * @param {Array}  buckets   Buckets with value, label and count.
+ * @param {string} separator Path separator.
+ * @return {Array} Buckets with depth, in tree order.
+ */
+export function treeBuckets( buckets, separator ) {
+	const byValue = new Map( buckets.map( ( b ) => [ b.value, b ] ) );
+	const children = new Map();
+	const roots = [];
+	buckets.forEach( ( b ) => {
+		const cut = b.value.lastIndexOf( separator );
+		const parent = cut > 0 ? b.value.slice( 0, cut ) : '';
+		if ( parent && byValue.has( parent ) ) {
+			if ( ! children.has( parent ) ) {
+				children.set( parent, [] );
+			}
+			children.get( parent ).push( b );
+		} else {
+			roots.push( b );
+		}
+	} );
+	const order = ( list ) =>
+		[ ...list ].sort(
+			( a, b ) => b.count - a.count || a.label.localeCompare( b.label )
+		);
+	const out = [];
+	const walk = ( list, depth ) =>
+		order( list ).forEach( ( b ) => {
+			const cut = b.label.lastIndexOf( separator );
+			out.push( {
+				...b,
+				depth,
+				label:
+					depth > 0 && cut >= 0
+						? b.label.slice( cut + separator.length )
+						: b.label,
+			} );
+			walk( children.get( b.value ) || [], depth + 1 );
+		} );
+	walk( roots, 0 );
+	return out;
 }
 
 /**
@@ -257,6 +336,7 @@ export function pruneSelected( selected, facets ) {
  * @param {Object}   selected      Field => selected values.
  * @param {Object}   labels        Field => group label.
  * @param {Object}   [valueLabels] Field => value => label (e.g. author ID => name).
+ * @param {Object}   [trees]       Field => path separator for tree facets.
  * @return {Array} Groups.
  */
 export function buildFacetGroups(
@@ -264,7 +344,8 @@ export function buildFacetGroups(
 	facets,
 	selected,
 	labels,
-	valueLabels
+	valueLabels,
+	trees
 ) {
 	const groups = [];
 	( fields || [] ).forEach( ( field ) => {
@@ -275,8 +356,9 @@ export function buildFacetGroups(
 				? String( names[ value ] )
 				: value,
 			count,
+			depth: 0,
 		} );
-		const buckets = (
+		let buckets = (
 			( facets && facets[ field ] && facets[ field ].buckets ) ||
 			[]
 		).map( ( b ) => bucket( String( b.value ), Number( b.count ) || 0 ) );
@@ -286,6 +368,10 @@ export function buildFacetGroups(
 				buckets.push( bucket( value, 0 ) );
 			}
 		} );
+		const separator = treeSeparator( trees, field );
+		if ( separator ) {
+			buckets = treeBuckets( buckets, separator );
+		}
 		if ( buckets.length ) {
 			groups.push( {
 				field,
@@ -399,7 +485,29 @@ export function toResult( hit, opts, doc ) {
 		typeLabel: String( hit.post_type_label || '' ),
 		titleHtml,
 		excerptHtml,
+		meta: hitMeta( hit.meta ),
 	};
+}
+
+/**
+ * Label/value lines added to a hit with the `loupe_search_block_hit_meta`
+ * filter. Shown as text; lines without a value are dropped.
+ *
+ * @param {*} meta Meta from the REST response.
+ * @return {Array<{key: string, label: string, value: string}>} Lines.
+ */
+export function hitMeta( meta ) {
+	if ( ! Array.isArray( meta ) ) {
+		return [];
+	}
+	return meta
+		.filter( ( line ) => line && typeof line === 'object' )
+		.map( ( line, i ) => ( {
+			key: String( i ),
+			label: String( line.label ?? '' ).trim(),
+			value: String( line.value ?? '' ).trim(),
+		} ) )
+		.filter( ( line ) => line.value !== '' );
 }
 
 /**

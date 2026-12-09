@@ -129,6 +129,29 @@
 		}
 	}
 
+	&__facets-header {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	&__facets-title {
+		margin: 0;
+		font-size: 1em;
+	}
+
+	&__reset {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-size: 0.9em;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+
 	&__facet {
 		margin: 0;
 		padding: 0;
@@ -146,6 +169,18 @@
 		align-items: baseline;
 		gap: 0.4rem;
 		font-size: 0.9em;
+
+		&[data-depth="0"]:has(+ [data-depth="1"]) {
+			font-weight: 600;
+		}
+
+		&[data-depth="1"] {
+			padding-inline-start: 1.25rem;
+		}
+
+		&[data-depth="2"] {
+			padding-inline-start: 2.5rem;
+		}
 	}
 
 	&__count {
@@ -185,6 +220,24 @@
 
 		&[hidden] {
 			display: none;
+		}
+	}
+
+	&__meta {
+		margin: 0.25rem 0 0;
+		font-size: 0.9em;
+
+		div {
+			display: flex;
+			gap: 0.3em;
+		}
+
+		dt::after {
+			content: ":";
+		}
+
+		dd {
+			margin: 0;
 		}
 	}
 
