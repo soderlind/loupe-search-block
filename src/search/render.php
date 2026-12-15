@@ -90,15 +90,22 @@ wp_interactivity_state(
 		'nonce'   => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 		'i18n'    => [
 			/* translators: %d: number of search results. */
-			'resultsOne'  => _n( '%d result', '%d results', 1, 'loupe-search-block' ),
+			'resultsOne'     => _n( '%d result', '%d results', 1, 'loupe-search-block' ),
 			/* translators: %d: number of search results. */
-			'resultsMany' => _n( '%d result', '%d results', 2, 'loupe-search-block' ),
-			'noResults'   => __( 'No results found.', 'loupe-search-block' ),
-			'loading'     => __( 'Searching…', 'loupe-search-block' ),
-			'error'       => __( 'Search is not available right now. Please try again.', 'loupe-search-block' ),
+			'resultsMany'    => _n( '%d result', '%d results', 2, 'loupe-search-block' ),
+			'noResults'      => __( 'No results found.', 'loupe-search-block' ),
+			'loading'        => __( 'Searching…', 'loupe-search-block' ),
+			'error'          => __( 'Search is not available right now. Please try again.', 'loupe-search-block' ),
 			/* translators: 1: current page number, 2: total number of pages. */
-			'page'        => __( 'Page %1$d of %2$d', 'loupe-search-block' ),
-			'untitled'    => __( '(no title)', 'loupe-search-block' ),
+			'page'           => __( 'Page %1$d of %2$d', 'loupe-search-block' ),
+			'untitled'       => __( '(no title)', 'loupe-search-block' ),
+			/* translators: %d: number of values of a search filter. */
+			'showAll'        => __( 'Show all (%d)', 'loupe-search-block' ),
+			'showFewer'      => __( 'Show fewer', 'loupe-search-block' ),
+			/* translators: %s: name of a search filter, e.g. Categories. */
+			'filterFacet'    => __( 'Filter %s', 'loupe-search-block' ),
+			/* translators: 1: number of values shown, 2: number of values of a search filter. */
+			'facetTruncated' => __( 'Showing the %1$d most common of %2$d.', 'loupe-search-block' ),
 		],
 	]
 );
@@ -124,6 +131,8 @@ $loupe_context = [
 	'dateTo'      => '',
 	'page'        => 1,
 	'selected'    => (object) [],
+	'expanded'    => (object) [],
+	'facetFilter' => (object) [],
 	'results'     => [],
 	'facetGroups' => [],
 	'total'       => 0,
@@ -245,8 +254,19 @@ $loupe_wrapper = get_block_wrapper_attributes( [ 'class' => 'loupe-search-block'
 			<template data-wp-each--group="context.facetGroups" data-wp-each-key="context.group.field">
 				<fieldset class="loupe-search-block__facet">
 					<legend data-wp-text="context.group.label"></legend>
+					<input
+						type="search"
+						class="loupe-search-block__facet-filter"
+						hidden
+						data-wp-bind--hidden="!context.group.expanded"
+						data-wp-bind--value="state.facetFilterValue"
+						data-wp-bind--aria-label="state.facetFilterLabel"
+						data-wp-bind--placeholder="state.facetFilterLabel"
+						data-wp-on--input="actions.setFacetFilter"
+					/>
+					<div class="loupe-search-block__facet-options" data-wp-class--is-expanded="context.group.expanded">
 					<template data-wp-each--bucket="context.group.buckets" data-wp-each-key="context.bucket.value">
-						<label class="loupe-search-block__facet-option" data-wp-bind--data-depth="context.bucket.depth">
+						<label class="loupe-search-block__facet-option" data-wp-bind--data-depth="context.bucket.depth" data-wp-bind--hidden="state.bucketHidden">
 							<input
 								type="checkbox"
 								data-wp-bind--checked="state.bucketChecked"
@@ -257,6 +277,9 @@ $loupe_wrapper = get_block_wrapper_attributes( [ 'class' => 'loupe-search-block'
 							<span class="loupe-search-block__count" data-wp-text="context.bucket.count"></span>
 						</label>
 					</template>
+					</div>
+					<p class="loupe-search-block__facet-note" hidden data-wp-bind--hidden="!state.facetTruncatedText" data-wp-text="state.facetTruncatedText"></p>
+					<button type="button" class="loupe-search-block__show-all" hidden data-wp-bind--hidden="state.showAllHidden" data-wp-bind--aria-expanded="context.group.expanded" data-wp-on--click="actions.toggleShowAll" data-wp-text="state.showAllText"></button>
 				</fieldset>
 			</template>
 		</div>

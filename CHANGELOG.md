@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-15
+
+### Added
+- **Show all (N)** under a facet with more values than shown. It loads up to 1,000 values in a scrolling list with a box to filter them by name; **Show fewer** goes back to the 10 most common (50 for a tree). When there are more than 1,000 values, a note says how many are shown. Needs Loupe Search 1.9.0, which reports each facet's `total`; with older versions no button is shown.
+
 ## [1.5.0] - 2026-12-15
 
 ### Added

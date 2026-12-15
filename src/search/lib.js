@@ -8,8 +8,10 @@ export const DEBOUNCE_MS = 300;
 // How long results wait for the per-field facet counts after the main response.
 export const FACET_TIMEOUT_MS = 3000;
 export const FACET_SIZE = 10;
-// Loupe Search's largest facet size; a tree facet needs its parents and children.
+// A tree facet needs its parents and children.
 export const TREE_FACET_SIZE = 50;
+// Values asked for when the visitor shows all values of a facet (Loupe Search 1.9.0's maximum).
+export const ALL_FACET_SIZE = 1000;
 export const DATE_FIELD = 'post_date';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -151,7 +153,7 @@ export function buildPayload( ctx, opts = {} ) {
 		payload.facets = profile.facets.map( ( field ) => ( {
 			type: 'terms',
 			field,
-			size: facetSize( ctx.facetTrees, field ),
+			size: facetSize( ctx.facetTrees, field, ctx.expanded ),
 			minCount: 1,
 		} ) );
 	}
@@ -199,7 +201,7 @@ export function disjunctiveFacetPayloads( ctx ) {
 				{
 					type: 'terms',
 					field,
-					size: facetSize( ctx.facetTrees, field ),
+					size: facetSize( ctx.facetTrees, field, ctx.expanded ),
 					minCount: 1,
 				},
 			];
@@ -212,6 +214,7 @@ export function disjunctiveFacetPayloads( ctx ) {
  *
  * A selected value can fall outside an override's top buckets; it then keeps
  * its bucket from the main response so its count is not shown as zero.
+ * `loaded` keeps the number of buckets the override returned.
  *
  * @param {Object} facets    Facets from the main response.
  * @param {Array}  overrides [field, facet] pairs; facet is undefined when its request failed.
@@ -233,7 +236,11 @@ export function mergeFacetOverrides( facets, overrides, selected ) {
 				buckets.push( bucket );
 			}
 		} );
-		merged[ field ] = { ...facet, buckets };
+		merged[ field ] = {
+			...facet,
+			buckets,
+			loaded: ( facet.buckets || [] ).length,
+		};
 	} );
 	return merged;
 }
@@ -254,11 +261,15 @@ export function treeSeparator( trees, field ) {
 /**
  * Number of buckets to ask for.
  *
- * @param {Object} trees Field => path separator.
- * @param {string} field Facet field.
+ * @param {Object} trees    Field => path separator.
+ * @param {string} field    Facet field.
+ * @param {Object} expanded Field => true when all its values are shown.
  * @return {number} Facet size.
  */
-export function facetSize( trees, field ) {
+export function facetSize( trees, field, expanded ) {
+	if ( expanded && Object.hasOwn( expanded, field ) && expanded[ field ] ) {
+		return ALL_FACET_SIZE;
+	}
 	return treeSeparator( trees, field ) ? TREE_FACET_SIZE : FACET_SIZE;
 }
 
@@ -362,7 +373,10 @@ export function pruneSelected( selected, facets ) {
  * @param {Object}   labels        Field => group label.
  * @param {Object}   [valueLabels] Field => value => label (e.g. author ID => name).
  * @param {Object}   [trees]       Field => path separator for tree facets.
- * @return {Array} Groups.
+ * @param {Object}   [expanded]    Field => true when all its values are shown.
+ * @return {Array} Groups. `total` is the field's number of values (0 when
+ *                 Loupe Search does not report it), `shown` how many of them
+ *                 were returned and `more` whether some were left out.
  */
 export function buildFacetGroups(
 	fields,
@@ -370,7 +384,8 @@ export function buildFacetGroups(
 	selected,
 	labels,
 	valueLabels,
-	trees
+	trees,
+	expanded
 ) {
 	const groups = [];
 	( fields || [] ).forEach( ( field ) => {
@@ -384,10 +399,16 @@ export function buildFacetGroups(
 			depth: 0,
 			parentLabel: '',
 		} );
-		let buckets = (
-			( facets && facets[ field ] && facets[ field ].buckets ) ||
-			[]
-		).map( ( b ) => bucket( String( b.value ), Number( b.count ) || 0 ) );
+		const facet = ( facets && facets[ field ] ) || {};
+		let buckets = ( facet.buckets || [] ).map( ( b ) =>
+			bucket( String( b.value ), Number( b.count ) || 0 )
+		);
+		const total = Number( facet.total ) || 0;
+		// Buckets Loupe Search returned, not selected values added afterwards.
+		const shown = Number.isInteger( facet.loaded )
+			? facet.loaded
+			: buckets.length;
+		const more = total > shown;
 		const seen = new Set( buckets.map( ( b ) => b.value ) );
 		selectedValues( selected, field ).forEach( ( value ) => {
 			if ( ! seen.has( value ) ) {
@@ -406,10 +427,37 @@ export function buildFacetGroups(
 						? labels[ field ]
 						: field,
 				buckets,
+				total,
+				shown,
+				more,
+				expanded: Boolean(
+					expanded &&
+					Object.hasOwn( expanded, field ) &&
+					expanded[ field ]
+				),
 			} );
 		}
 	} );
 	return groups;
+}
+
+/**
+ * Whether a facet bucket matches the filter typed above a facet's values.
+ *
+ * @param {Object} bucket Bucket with value and label.
+ * @param {string} filter Filter text.
+ * @return {boolean} True when it matches or the filter is empty.
+ */
+export function bucketMatches( bucket, filter ) {
+	const needle = String( filter ?? '' )
+		.trim()
+		.toLocaleLowerCase();
+	if ( ! needle ) {
+		return true;
+	}
+	return `${ bucket.label }\n${ bucket.value }`
+		.toLocaleLowerCase()
+		.includes( needle );
 }
 
 /**

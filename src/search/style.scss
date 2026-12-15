@@ -153,6 +153,7 @@
 	}
 
 	&__facet {
+		min-inline-size: 0;
 		margin: 0;
 		padding: 0;
 		border: 0;
@@ -169,6 +170,7 @@
 		align-items: baseline;
 		gap: 0.4rem;
 		font-size: 0.9em;
+		overflow-wrap: anywhere;
 
 		&[data-depth="0"]:has(+ [data-depth="1"]) {
 			font-weight: 600;
@@ -181,10 +183,58 @@
 		&[data-depth="2"] {
 			padding-inline-start: 2.5rem;
 		}
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__facet-options.is-expanded {
+		max-height: 20rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	&__facet-filter {
+		box-sizing: border-box;
+		width: 100%;
+		margin-bottom: 0.25rem;
+		padding: 0.25rem 0.5rem;
+		font: inherit;
+		font-size: 0.9em;
+		border: 1px solid var(--loupe-search-border);
+		border-radius: 4px;
+		background: transparent;
+		color: inherit;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__facet-note {
+		margin: 0.25rem 0 0;
+		font-size: 0.8em;
+		color: var(--loupe-search-muted);
+	}
+
+	&__show-all {
+		margin-top: 0.25rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-size: 0.9em;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 
 	&__count {
+		flex-shrink: 0;
 		margin-left: auto;
+		white-space: nowrap;
+		overflow-wrap: normal;
 		color: var(--loupe-search-muted);
 	}
 

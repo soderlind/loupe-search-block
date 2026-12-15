@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T07:28:14+00:00\n"
+"POT-Creation-Date: 2026-12-15T10:38:00+00:00\n"
 "Project-Id-Version: Loupe Search Block 1.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/loupe-search-block\n"
 "X-Domain: loupe-search-block\n"
@@ -70,7 +70,7 @@ msgid "Title Z–A"
 msgstr ""
 
 #: build/search/render.php:68
-#: build/search/render.php:167
+#: build/search/render.php:177
 #: build/search/index.js:2
 msgid "Search"
 msgstr ""
@@ -111,49 +111,71 @@ msgstr ""
 msgid "(no title)"
 msgstr ""
 
-#: build/search/render.php:174
+#. translators: %d: number of values of a search filter.
+#: build/search/render.php:103
+#, php-format
+msgid "Show all (%d)"
+msgstr ""
+
+#: build/search/render.php:104
+msgid "Show fewer"
+msgstr ""
+
+#. translators: %s: name of a search filter, e.g. Categories.
+#: build/search/render.php:106
+#, php-format
+msgid "Filter %s"
+msgstr ""
+
+#. translators: 1: number of values shown, 2: number of values of a search filter.
+#: build/search/render.php:108
+#, php-format
+msgid "Showing the %1$d most common of %2$d."
+msgstr ""
+
+#: build/search/render.php:184
 #: build/search/index.js:2
 msgid "Type"
 msgstr ""
 
-#: build/search/render.php:176
+#: build/search/render.php:186
 #: build/search/index.js:2
 msgid "All types"
 msgstr ""
 
-#: build/search/render.php:185
+#: build/search/render.php:195
 #: build/search/index.js:2
 msgid "Sort by"
 msgstr ""
 
-#: build/search/render.php:213
+#: build/search/render.php:223
 #: build/search/index.js:2
 msgid "Published"
 msgstr ""
 
-#: build/search/render.php:215
+#: build/search/render.php:225
 #: build/search/index.js:2
 msgid "From"
 msgstr ""
 
-#: build/search/render.php:219
+#: build/search/render.php:229
 #: build/search/index.js:2
 msgid "To"
 msgstr ""
 
-#: build/search/render.php:241
+#: build/search/render.php:251
 msgid "Reset"
 msgstr ""
 
-#: build/search/render.php:282
+#: build/search/render.php:306
 msgid "Search results pages"
 msgstr ""
 
-#: build/search/render.php:283
+#: build/search/render.php:307
 msgid "Previous"
 msgstr ""
 
-#: build/search/render.php:285
+#: build/search/render.php:309
 msgid "Next"
 msgstr ""
 
