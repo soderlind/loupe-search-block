@@ -10,7 +10,7 @@
  * Plugin Name:       Loupe Search Block
  * Plugin URI:        https://github.com/soderlind/loupe-search-block
  * Description:       A search block for Loupe Search: live search-as-you-type, post-type filter, taxonomy, author and custom-field facets, a date filter, and sorting.
- * Version:           1.4.0
+ * Version:           1.5.0
  * Author:            Per Soderlind
  * Author URI:        https://soderlind.no
  * License:           GPL-2.0+
@@ -26,11 +26,12 @@ namespace Soderlind\Plugin\LoupeSearchBlock;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const FILE    = __FILE__;
 
 require_once __DIR__ . '/includes/class-config.php';
 require_once __DIR__ . '/includes/class-hit-meta.php';
+require_once __DIR__ . '/includes/class-url-state.php';
 
 add_action( 'init', __NAMESPACE__ . '\\register_block' );
 add_action( 'enqueue_block_editor_assets', __NAMESPACE__ . '\\editor_data' );

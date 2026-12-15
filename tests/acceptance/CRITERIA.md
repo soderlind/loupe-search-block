@@ -47,7 +47,7 @@ Actor is the anonymous visitor unless stated.
 | ID | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-01 | A page with the block (defaults) | The visitor types `zephyrlupe` | The status says "14 results" and the result list shows fixture titles |
-| AC-02 | Same | The visitor types `zephyrlupe` and presses Enter | The status says "14 results" |
+| AC-02 | Same | The visitor types `zephyrlupe` and presses Enter | The status says "14 results"; the page does not navigate, the URL only gains `?lq=zephyrlupe` |
 | AC-03 | Same | The visitor types a word that matches nothing | The status says "No results found." |
 | AC-04 | Results are shown | The visitor clears the input | The results panel is hidden and the status is empty |
 | AC-05 | Highlight and excerpt on | The visitor searches `zephyrlupe` | The matched word is wrapped in `<mark>` in titles and excerpts |
@@ -77,10 +77,18 @@ Actor is the anonymous visitor unless stated.
 | ID | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-16 | Date filter on | The visitor sets From 2020-03-01 and To 2020-05-15 | 3 results (Cherry, Date, Elder); the To date includes the whole day |
-| AC-17 | Results per page = 5 | The visitor searches and pages through | "Page 1 of 3", Previous disabled; Next moves to page 2 with other titles; on page 3 Next is disabled |
+| AC-17 | Results per page = 5 | The visitor searches and pages through | "Page 1 of 3", Previous disabled; Next moves to page 2 with other titles, numbered from 6 (`start="6"`, `counter-reset: list-item 5`); on page 3 Next is disabled |
 | AC-18 | On page 2 | The visitor changes the sort, or checks a facet | Back on page 1 |
 | AC-19 | JavaScript disabled | The visitor submits the form | The browser goes to `/?s=zephyrlupe` |
 | AC-20 | The search endpoint fails | The visitor searches | The status says "Search is not available right now. Please try again." |
+
+### Search state in the URL
+
+| ID | Given | When | Then |
+| --- | --- | --- | --- |
+| AC-23 | Results per page = 5 | The visitor searches, picks Posts, Title A–Z and "Acc Alpha", goes to page 2; then reloads; then opens a result and goes Back; then clears the input | The URL is `?lq=zephyrlupe&ltype=post&lsort=title_asc&lf_taxonomy_category=Acc+Alpha&lpage=2` with no new history entries; reload and Back show the same query, page, sort and checked facet; clearing removes the parameters |
+| AC-24 | Results per page = 5 | The visitor opens `?lq=zephyrlupe&lpage=9&lsort=bogus&ltype=nope&lf_nope=x&keep=1` | The unknown values are ignored, the page is clamped to "Page 3 of 3" and the URL becomes `?keep=1&lq=zephyrlupe&lpage=3` |
+| AC-25 | "Keep search in the URL" off | The visitor opens `?lq=zephyrlupe` and searches | The input starts empty and the URL is not changed |
 
 ### Block settings and editor
 

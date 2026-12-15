@@ -13,6 +13,7 @@
  */
 
 use Soderlind\Plugin\LoupeSearchBlock\Config;
+use Soderlind\Plugin\LoupeSearchBlock\Url_State;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -68,6 +69,13 @@ $loupe_label       = '' !== trim( (string) ( $attributes[ 'label' ] ?? '' ) ) ? 
 $loupe_placeholder = '' !== trim( (string) ( $attributes[ 'placeholder' ] ?? '' ) ) ? (string) $attributes[ 'placeholder' ] : __( 'Search…', 'loupe-search-block' );
 $loupe_facet_title = trim( (string) ( $attributes[ 'facetHeading' ] ?? '' ) );
 $loupe_uid         = wp_unique_id( 'loupe-search-' );
+// Only the first block on a page keeps its search in the URL.
+$loupe_sync_url = ( $attributes[ 'syncUrl' ] ?? true ) && Url_State::claim();
+$loupe_query    = '';
+// Read-only prefill of a public search, escaped on output; no nonce needed.
+if ( $loupe_sync_url && isset( $_GET[ Url_State::QUERY_PARAM ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$loupe_query = Url_State::query( wp_unslash( $_GET[ Url_State::QUERY_PARAM ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+}
 
 wp_interactivity_state(
 	'loupe-search/search',
@@ -101,11 +109,15 @@ $loupe_context = [
 	'highlight'   => ! empty( $attributes[ 'highlight' ] ),
 	'showExcerpt' => ! empty( $attributes[ 'showExcerpt' ] ),
 	'showDate'    => $loupe_show_date,
+	'showTypes'   => $loupe_show_types,
+	'showSort'    => $loupe_show_sort,
+	'syncUrl'     => $loupe_sync_url,
+	'defaultSort' => $loupe_default_sort,
 	'profiles'    => $loupe_profiles,
 	'facetLabels' => (object) $loupe_facet_labels,
 	'valueLabels' => (object) $loupe_value_labels,
 	'facetTrees'  => (object) $loupe_facet_trees,
-	'q'           => '',
+	'q'           => $loupe_query,
 	'postType'    => 'all',
 	'sort'        => $loupe_default_sort,
 	'dateFrom'    => '',
@@ -146,6 +158,7 @@ $loupe_wrapper = get_block_wrapper_attributes( [ 'class' => 'loupe-search-block'
 				class="loupe-search-block__input"
 				type="search"
 				name="s"
+				maxlength="<?php echo esc_attr( (string) Url_State::MAX_QUERY ); ?>"
 				autocomplete="off"
 				placeholder="<?php echo esc_attr( $loupe_placeholder ); ?>"
 				aria-controls="<?php echo esc_attr( $loupe_uid ); ?>-results"
@@ -249,7 +262,7 @@ $loupe_wrapper = get_block_wrapper_attributes( [ 'class' => 'loupe-search-block'
 		</div>
 
 		<div class="loupe-search-block__main">
-			<ol class="loupe-search-block__results" data-wp-bind--start="state.resultStart">
+			<ol class="loupe-search-block__results" data-wp-bind--start="state.resultStart" data-wp-style--counter-reset="state.counterReset">
 				<template data-wp-each--hit="context.results" data-wp-each-key="context.hit.id">
 					<li class="loupe-search-block__result">
 						<a class="loupe-search-block__title" data-wp-bind--href="context.hit.url" data-wp-watch="callbacks.renderTitle"></a>

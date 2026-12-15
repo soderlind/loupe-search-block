@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-15
+
+### Added
+- The search is kept in the page URL with `history.replaceState`: `lq` (query), `lpage`, `ltype`, `lsort`, `lfrom`, `lto` and one `lf_<field>=<value>` per checked facet value. On load the block restores the search and runs it, so Back, reload, bookmarks and shared links show the same results. Invalid values are ignored and a page beyond the last one is clamped. Clearing the query removes the parameters.
+- The server fills in the search input from `lq`, so there is no empty input before the script runs.
+- **Keep search in the URL** setting (`syncUrl`, on by default). Only the first block on a page with the setting on uses the URL.
+
+### Fixed
+- Result numbering on page 2 and later: the results list also sets `counter-reset: list-item <start − 1>`, because Chrome does not recount list items when only `ol[start]` changes.
+
 ## [1.4.0] - 2026-12-09
 
 ### Added

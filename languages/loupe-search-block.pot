@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-09T12:35:53+00:00\n"
-"Project-Id-Version: Loupe Search Block 1.3.3\n"
+"POT-Creation-Date: 2026-12-15T07:28:14+00:00\n"
+"Project-Id-Version: Loupe Search Block 1.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/loupe-search-block\n"
 "X-Domain: loupe-search-block\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -39,121 +39,121 @@ msgstr ""
 msgid "https://soderlind.no"
 msgstr ""
 
-#: build/search/render.php:24
+#: build/search/render.php:25
 #: build/search/index.js:2
 msgid "The Loupe Search block needs the Loupe Search plugin to be active."
 msgstr ""
 
-#: build/search/render.php:44
+#: build/search/render.php:45
 #: build/search/index.js:2
 msgid "Relevance"
 msgstr ""
 
-#: build/search/render.php:45
+#: build/search/render.php:46
 #: build/search/index.js:2
 msgid "Newest first"
 msgstr ""
 
-#: build/search/render.php:46
+#: build/search/render.php:47
 #: build/search/index.js:2
 msgid "Oldest first"
 msgstr ""
 
-#: build/search/render.php:47
+#: build/search/render.php:48
 #: build/search/index.js:2
 msgid "Title A–Z"
 msgstr ""
 
-#: build/search/render.php:48
+#: build/search/render.php:49
 #: build/search/index.js:2
 msgid "Title Z–A"
 msgstr ""
 
-#: build/search/render.php:67
-#: build/search/render.php:155
+#: build/search/render.php:68
+#: build/search/render.php:167
 #: build/search/index.js:2
 msgid "Search"
 msgstr ""
 
-#: build/search/render.php:68
+#: build/search/render.php:69
 #: build/search/index.js:2
 msgid "Search…"
 msgstr ""
 
 #. translators: %d: number of search results.
-#: build/search/render.php:85
-#: build/search/render.php:87
+#: build/search/render.php:93
+#: build/search/render.php:95
 #, php-format
 msgid "%d result"
 msgid_plural "%d results"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/search/render.php:88
+#: build/search/render.php:96
 msgid "No results found."
 msgstr ""
 
-#: build/search/render.php:89
+#: build/search/render.php:97
 msgid "Searching…"
 msgstr ""
 
-#: build/search/render.php:90
+#: build/search/render.php:98
 msgid "Search is not available right now. Please try again."
 msgstr ""
 
 #. translators: 1: current page number, 2: total number of pages.
-#: build/search/render.php:92
+#: build/search/render.php:100
 #, php-format
 msgid "Page %1$d of %2$d"
 msgstr ""
 
-#: build/search/render.php:93
+#: build/search/render.php:101
 msgid "(no title)"
 msgstr ""
 
-#: build/search/render.php:162
+#: build/search/render.php:174
 #: build/search/index.js:2
 msgid "Type"
 msgstr ""
 
-#: build/search/render.php:164
+#: build/search/render.php:176
 #: build/search/index.js:2
 msgid "All types"
 msgstr ""
 
-#: build/search/render.php:173
+#: build/search/render.php:185
 #: build/search/index.js:2
 msgid "Sort by"
 msgstr ""
 
-#: build/search/render.php:201
+#: build/search/render.php:213
 #: build/search/index.js:2
 msgid "Published"
 msgstr ""
 
-#: build/search/render.php:203
+#: build/search/render.php:215
 #: build/search/index.js:2
 msgid "From"
 msgstr ""
 
-#: build/search/render.php:207
+#: build/search/render.php:219
 #: build/search/index.js:2
 msgid "To"
 msgstr ""
 
-#: build/search/render.php:229
+#: build/search/render.php:241
 msgid "Reset"
 msgstr ""
 
-#: build/search/render.php:269
+#: build/search/render.php:282
 msgid "Search results pages"
 msgstr ""
 
-#: build/search/render.php:270
+#: build/search/render.php:283
 msgid "Previous"
 msgstr ""
 
-#: build/search/render.php:272
+#: build/search/render.php:285
 msgid "Next"
 msgstr ""
 
@@ -213,6 +213,14 @@ msgstr ""
 
 #: build/search/index.js:2
 msgid "Results per page"
+msgstr ""
+
+#: build/search/index.js:2
+msgid "Keep search in the URL"
+msgstr ""
+
+#: build/search/index.js:2
+msgid "Back, reload and shared links show the same results. Only the first search block on a page uses the URL."
 msgstr ""
 
 #: build/search/index.js:2

@@ -14,6 +14,27 @@ export const DATE_FIELD = 'post_date';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Whether a value is an existing calendar date in `YYYY-MM-DD` form. Rejects
+ * values such as `2026-02-31`, which native date inputs show as empty.
+ *
+ * @param {*} value Value.
+ * @return {boolean} True for a valid date.
+ */
+export function isValidDate( value ) {
+	if ( typeof value !== 'string' || ! DATE_PATTERN.test( value ) ) {
+		return false;
+	}
+	const [ year, month, day ] = value.split( '-' ).map( Number );
+	const date = new Date( Date.UTC( year, month - 1, day ) );
+	return (
+		year >= 1 &&
+		date.getUTCFullYear() === year &&
+		date.getUTCMonth() === month - 1 &&
+		date.getUTCDate() === day
+	);
+}
+
 const SORTS = {
 	newest: [ { by: 'post_date', order: 'desc' } ],
 	oldest: [ { by: 'post_date', order: 'asc' } ],
@@ -64,7 +85,7 @@ export function profileFor( profiles, postType ) {
  */
 export function dateRangeItems( from, to ) {
 	const items = [];
-	if ( DATE_PATTERN.test( from || '' ) ) {
+	if ( isValidDate( from ) ) {
 		items.push( {
 			type: 'pred',
 			field: DATE_FIELD,
@@ -72,7 +93,7 @@ export function dateRangeItems( from, to ) {
 			value: from,
 		} );
 	}
-	if ( DATE_PATTERN.test( to || '' ) ) {
+	if ( isValidDate( to ) ) {
 		items.push( {
 			type: 'pred',
 			field: DATE_FIELD,
@@ -95,7 +116,7 @@ export function dateRangeItems( from, to ) {
 export function buildPayload( ctx, opts = {} ) {
 	const profile = profileFor( ctx.profiles, ctx.postType );
 	const payload = {
-		q: String( ctx.q || '' ).trim(),
+		q: cleanUrlQuery( ctx.q ),
 		postTypes:
 			ctx.postType && ctx.postType !== 'all' ? [ ctx.postType ] : 'all',
 		page: {
@@ -513,6 +534,191 @@ export function hitMeta( meta ) {
 			value: String( line.value ?? '' ).trim(),
 		} ) )
 		.filter( ( line ) => line.value !== '' );
+}
+
+/**
+ * URL parameter names for the search state. Prefixed with "l" so they never
+ * collide with WordPress public query vars (s, p, page, paged, order …).
+ */
+export const URL_PARAMS = {
+	q: 'lq',
+	page: 'lpage',
+	postType: 'ltype',
+	sort: 'lsort',
+	dateFrom: 'lfrom',
+	dateTo: 'lto',
+};
+// One repeated `lf_<field>=<value>` parameter per selected facet value.
+export const URL_FACET_PREFIX = 'lf_';
+export const URL_MAX_QUERY = 256;
+const URL_MAX_VALUES = 50;
+const URL_MAX_PAGE = 10000;
+
+/**
+ * Clean a query: no control characters, trimmed and capped. Searches, URL
+ * writes and URL reads all use it, so a shared link repeats the same search.
+ *
+ * @param {*} value Raw value.
+ * @return {string} Query.
+ */
+export function cleanUrlQuery( value ) {
+	return Array.from(
+		String( value ?? '' )
+			.replace( /[\u0000-\u001f\u007f]/g, ' ' )
+			.trim()
+	)
+		.slice( 0, URL_MAX_QUERY )
+		.join( '' )
+		.trim();
+}
+
+/**
+ * Whether a URL parameter belongs to the block.
+ *
+ * @param {string} key Parameter name.
+ * @return {boolean} True for the block's own parameters.
+ */
+function isUrlStateKey( key ) {
+	return (
+		Object.values( URL_PARAMS ).includes( key ) ||
+		key.startsWith( URL_FACET_PREFIX )
+	);
+}
+
+/**
+ * Write the search state into URL parameters. The block's own parameters are
+ * replaced; other parameters are kept in order. Defaults are left out, and an
+ * empty query removes every block parameter.
+ *
+ * @param {URLSearchParams} params Current parameters.
+ * @param {Object}          ctx    Block context.
+ * @return {URLSearchParams} New parameters.
+ */
+export function writeUrlState( params, ctx ) {
+	const out = new URLSearchParams();
+	for ( const [ key, value ] of params ) {
+		if ( ! isUrlStateKey( key ) ) {
+			out.append( key, value );
+		}
+	}
+	const q = cleanUrlQuery( ctx.q );
+	if ( ! q ) {
+		return out;
+	}
+	const profile = profileFor( ctx.profiles, ctx.postType );
+	out.set( URL_PARAMS.q, q );
+	if ( ctx.postType && ctx.postType !== 'all' ) {
+		out.set( URL_PARAMS.postType, ctx.postType );
+	}
+	if (
+		ctx.sort &&
+		ctx.sort !== ( ctx.defaultSort || 'relevance' ) &&
+		profile.sorts.includes( ctx.sort )
+	) {
+		out.set( URL_PARAMS.sort, ctx.sort );
+	}
+	if ( ctx.showDate && profile.date ) {
+		if ( isValidDate( ctx.dateFrom ) ) {
+			out.set( URL_PARAMS.dateFrom, ctx.dateFrom );
+		}
+		if ( isValidDate( ctx.dateTo ) ) {
+			out.set( URL_PARAMS.dateTo, ctx.dateTo );
+		}
+	}
+	profile.facets.forEach( ( field ) => {
+		selectedValues( ctx.selected, field ).forEach( ( value ) =>
+			out.append( URL_FACET_PREFIX + field, value )
+		);
+	} );
+	if ( ctx.page > 1 ) {
+		out.set( URL_PARAMS.page, String( ctx.page ) );
+	}
+	return out;
+}
+
+/**
+ * Read the search state from URL parameters. Values the block cannot use are
+ * ignored: unknown post types, sorts or facet fields, hidden controls, bad
+ * dates and pages below 1. A page beyond the last one is clamped after the
+ * results load.
+ *
+ * @param {URLSearchParams} params URL parameters.
+ * @param {Object}          ctx    Block context (profiles, defaults and shown controls).
+ * @return {Object} State: q, postType, sort, dateFrom, dateTo, page and selected.
+ */
+export function readUrlState( params, ctx ) {
+	const profiles = ctx.profiles || {};
+	const defaultSort = ctx.defaultSort || 'relevance';
+	const state = {
+		q: cleanUrlQuery( params.get( URL_PARAMS.q ) ),
+		postType: 'all',
+		sort: defaultSort,
+		dateFrom: '',
+		dateTo: '',
+		page: 1,
+		selected: {},
+	};
+
+	const type = params.get( URL_PARAMS.postType );
+	if (
+		ctx.showTypes &&
+		type &&
+		type !== 'all' &&
+		Object.hasOwn( profiles, type )
+	) {
+		state.postType = type;
+	}
+	const profile = profileFor( profiles, state.postType );
+	if ( ! profile.sorts.includes( state.sort ) ) {
+		state.sort = 'relevance';
+	}
+
+	const sort = params.get( URL_PARAMS.sort );
+	if ( ctx.showSort && sort && profile.sorts.includes( sort ) ) {
+		state.sort = sort;
+	}
+
+	if ( ctx.showDate && profile.date ) {
+		const from = params.get( URL_PARAMS.dateFrom ) || '';
+		const to = params.get( URL_PARAMS.dateTo ) || '';
+		state.dateFrom = isValidDate( from ) ? from : '';
+		state.dateTo = isValidDate( to ) ? to : '';
+	}
+
+	const page = params.get( URL_PARAMS.page ) || '';
+	if ( /^\d+$/.test( page ) && Number( page ) >= 1 ) {
+		state.page = Math.min( Number( page ), URL_MAX_PAGE );
+	}
+
+	const raw = {};
+	profile.facets.forEach( ( field ) => {
+		const values = [
+			...new Set(
+				params
+					.getAll( URL_FACET_PREFIX + field )
+					.filter( ( value ) => value !== '' )
+			),
+		].slice( 0, URL_MAX_VALUES );
+		Object.defineProperty( raw, field, {
+			value: values,
+			enumerable: true,
+		} );
+	} );
+	state.selected = pruneSelected( raw, profile.facets );
+
+	return state;
+}
+
+/**
+ * Value for the results list's `counter-reset`, so list-item counters follow
+ * `ol[start]` even when the browser keeps the old numbers after `start` changes.
+ *
+ * @param {number} start Number of the first result.
+ * @return {string} CSS value.
+ */
+export function counterReset( start ) {
+	const n = Math.max( 1, Math.floor( Number( start ) || 1 ) );
+	return 'list-item ' + ( n - 1 );
 }
 
 /**

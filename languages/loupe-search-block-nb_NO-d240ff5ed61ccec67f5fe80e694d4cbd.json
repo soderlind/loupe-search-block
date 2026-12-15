@@ -91,6 +91,12 @@
             "Results per page": [
                 "Treff per side"
             ],
+            "Keep search in the URL": [
+                "Behold s\u00f8ket i nettadressen"
+            ],
+            "Back, reload and shared links show the same results. Only the first search block on a page uses the URL.": [
+                "Tilbake, oppdatering og delte lenker viser de samme treffene. Bare den f\u00f8rste s\u00f8keblokken p\u00e5 en side bruker nettadressen."
+            ],
             "Filters": [
                 "Filtre"
             ],

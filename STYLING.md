@@ -53,7 +53,7 @@ All selectors below are scoped to the block wrapper. Add your custom class befor
 | `.loupe-search-block__facet-option` | A facet checkbox and its label/count. In a tree facet, `[data-depth="0"]` is a parent and `[data-depth="1"]` a child |
 | `.loupe-search-block__count` | Facet result count |
 | `.loupe-search-block__main` | Main results and pagination column |
-| `.loupe-search-block__results` | Results list. Its `start` attribute follows the page, so `counter(list-item)` continues across pages |
+| `.loupe-search-block__results` | Results list. Its `start` attribute and an inline `counter-reset: list-item <start − 1>` follow the page, so `counter(list-item)` continues across pages. Don't override `counter-reset` on this list |
 | `.loupe-search-block__result` | Individual result |
 | `.loupe-search-block__title` | Result title link |
 | `.loupe-search-block__type` | Result content-type label |

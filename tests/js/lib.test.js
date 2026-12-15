@@ -2,6 +2,8 @@ import {
 	buildFacetGroups,
 	buildEditorPreview,
 	buildPayload,
+	cleanUrlQuery,
+	counterReset,
 	dateRangeItems,
 	decodeEntities,
 	disjunctiveFacetPayloads,
@@ -10,10 +12,12 @@ import {
 	normalizeQuery,
 	profileFor,
 	pruneSelected,
+	readUrlState,
 	selectedValues,
 	sanitizeHighlight,
 	toResult,
 	toggleCustomField,
+	writeUrlState,
 } from '../../src/search/lib';
 
 const profiles = {
@@ -685,5 +689,161 @@ describe( 'toggleCustomField', () => {
 		expect(
 			toggleCustomField( [ 'old', 'color' ], eligible, 'size', true )
 		).toEqual( [ 'old', 'color', 'size' ] );
+	} );
+} );
+
+describe( 'URL state', () => {
+	const urlCtx = {
+		...baseCtx,
+		q: ' Søk, med komma ',
+		postType: 'post',
+		sort: 'title_asc',
+		defaultSort: 'relevance',
+		page: 3,
+		showDate: true,
+		showTypes: true,
+		showSort: true,
+		dateFrom: '2020-01-01',
+		dateTo: 'bad',
+		selected: {
+			taxonomy_category: [ 'A, B', 'Øst & vest' ],
+			post_author: [ '7' ],
+			unknown: [ 'x' ],
+		},
+	};
+
+	it( 'writes prefixed params, keeps others and drops defaults', () => {
+		const params = writeUrlState(
+			new URLSearchParams( 's=keep&lq=old&lf_old=1&lpage=9' ),
+			urlCtx
+		);
+		expect( [ ...params ] ).toEqual( [
+			[ 's', 'keep' ],
+			[ 'lq', 'Søk, med komma' ],
+			[ 'ltype', 'post' ],
+			[ 'lsort', 'title_asc' ],
+			[ 'lfrom', '2020-01-01' ],
+			[ 'lf_taxonomy_category', 'A, B' ],
+			[ 'lf_taxonomy_category', 'Øst & vest' ],
+			[ 'lf_post_author', '7' ],
+			[ 'lpage', '3' ],
+		] );
+		expect(
+			writeUrlState( new URLSearchParams(), {
+				...baseCtx,
+				page: 1,
+				defaultSort: 'relevance',
+			} ).toString()
+		).toBe( 'lq=Hello' );
+	} );
+
+	it( 'removes every block param when the query is empty', () => {
+		const params = writeUrlState(
+			new URLSearchParams( 'lq=a&lf_x=1&lpage=2&p=5' ),
+			{ ...urlCtx, q: '  ' }
+		);
+		expect( params.toString() ).toBe( 'p=5' );
+	} );
+
+	it( 'round-trips through the URL string', () => {
+		const query = writeUrlState( new URLSearchParams(), urlCtx ).toString();
+		expect( readUrlState( new URLSearchParams( query ), urlCtx ) ).toEqual(
+			{
+				q: 'Søk, med komma',
+				postType: 'post',
+				sort: 'title_asc',
+				dateFrom: '2020-01-01',
+				dateTo: '',
+				page: 3,
+				selected: {
+					taxonomy_category: [ 'A, B', 'Øst & vest' ],
+					post_author: [ '7' ],
+				},
+			}
+		);
+	} );
+
+	it( 'ignores invalid and hidden values on restore', () => {
+		const ctx = { ...urlCtx, defaultSort: 'newest' };
+		const read = ( query, extra = {} ) =>
+			readUrlState( new URLSearchParams( query ), { ...ctx, ...extra } );
+
+		expect(
+			read(
+				'lq=x&ltype=movie&lsort=bogus&lpage=0&lfrom=2020-1-1&lf_taxonomy_category=a'
+			)
+		).toEqual( {
+			q: 'x',
+			postType: 'all',
+			sort: 'newest',
+			dateFrom: '',
+			dateTo: '',
+			page: 1,
+			// "all" has no facets, so the category is ignored.
+			selected: {},
+		} );
+		expect( read( 'lq=x&lpage=-2' ).page ).toBe( 1 );
+		expect( read( 'lq=x&lpage=2.5' ).page ).toBe( 1 );
+		expect( read( 'lq=x&ltype=page&lsort=newest' ) ).toMatchObject( {
+			postType: 'page',
+			// The default sort is not allowed for pages.
+			sort: 'relevance',
+		} );
+		expect(
+			read( 'lq=x&ltype=post&lsort=oldest&lfrom=2020-01-01', {
+				showTypes: false,
+				showSort: false,
+				showDate: false,
+			} )
+		).toMatchObject( { postType: 'all', sort: 'newest', dateFrom: '' } );
+		expect(
+			read(
+				'lq=x&ltype=post&lf___proto__=1&lf_post_author=&lf_post_author=2&lf_post_author=2'
+			).selected
+		).toEqual( { post_author: [ '2' ] } );
+		expect( read( '' ).q ).toBe( '' );
+	} );
+
+	it( 'cleans the restored query', () => {
+		expect( cleanUrlQuery( '  a\u0000b\n ' ) ).toBe( 'a b' );
+		expect( Array.from( cleanUrlQuery( 'ø'.repeat( 300 ) ) ) ).toHaveLength(
+			256
+		);
+		expect( cleanUrlQuery( null ) ).toBe( '' );
+	} );
+
+	it( 'searches and writes the same capped query it restores', () => {
+		const long = 'ø'.repeat( 300 );
+		const capped = 'ø'.repeat( 256 );
+		const ctx = { ...urlCtx, q: long };
+		const query = writeUrlState( new URLSearchParams(), ctx );
+		expect( query.get( 'lq' ) ).toBe( capped );
+		expect( buildPayload( ctx ).q ).toBe( capped );
+		expect( readUrlState( query, urlCtx ).q ).toBe( capped );
+	} );
+
+	it( 'ignores dates that do not exist', () => {
+		const read = ( query ) =>
+			readUrlState( new URLSearchParams( query ), urlCtx );
+		expect( read( 'lq=x&lfrom=2026-02-31&lto=2026-99-99' ) ).toMatchObject(
+			{ dateFrom: '', dateTo: '' }
+		);
+		expect( read( 'lq=x&lfrom=2024-02-29' ).dateFrom ).toBe( '2024-02-29' );
+		expect( read( 'lq=x&lfrom=2023-02-29' ).dateFrom ).toBe( '' );
+		expect( dateRangeItems( '2026-02-31', '2026-13-01' ) ).toEqual( [] );
+		expect(
+			writeUrlState( new URLSearchParams(), {
+				...urlCtx,
+				dateFrom: '2026-04-31',
+			} ).has( 'lfrom' )
+		).toBe( false );
+	} );
+} );
+
+describe( 'counterReset', () => {
+	it( 'resets list-item to one before the first number', () => {
+		expect( counterReset( 11 ) ).toBe( 'list-item 10' );
+		expect( counterReset( 1 ) ).toBe( 'list-item 0' );
+		expect( counterReset( 0 ) ).toBe( 'list-item 0' );
 	} );
 } );
