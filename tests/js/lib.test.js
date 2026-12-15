@@ -1,4 +1,6 @@
 import {
+	ALL_FACET_SIZE,
+	bucketMatches,
 	buildFacetGroups,
 	buildEditorPreview,
 	buildPayload,
@@ -7,6 +9,7 @@ import {
 	dateRangeItems,
 	decodeEntities,
 	disjunctiveFacetPayloads,
+	facetSize,
 	format,
 	mergeFacetOverrides,
 	normalizeQuery,
@@ -477,8 +480,47 @@ describe( 'buildFacetGroups', () => {
 						parentLabel: '',
 					},
 				],
+				total: 0,
+				shown: 1,
+				more: false,
+				expanded: false,
 			},
 		] );
+	} );
+
+	it( 'reports more values than returned, counted before selected values are added', () => {
+		const facets = {
+			author: {
+				buckets: [
+					{ value: 'Aasen', count: 3 },
+					{ value: 'Berg', count: 2 },
+				],
+				total: 3,
+			},
+		};
+		const [ group ] = buildFacetGroups(
+			[ 'author' ],
+			facets,
+			{ author: [ 'Dahl' ] },
+			{},
+			{},
+			{},
+			{ author: true }
+		);
+		expect( group ).toMatchObject( {
+			total: 3,
+			shown: 2,
+			more: true,
+			expanded: true,
+		} );
+		expect( group.buckets ).toHaveLength( 3 );
+		expect(
+			buildFacetGroups(
+				[ 'author' ],
+				{ author: { ...facets.author, total: 2 } },
+				{}
+			)[ 0 ]
+		).toMatchObject( { more: false, expanded: false } );
 	} );
 
 	it( 'labels values, e.g. author IDs with names, and falls back to the value', () => {
@@ -845,5 +887,54 @@ describe( 'counterReset', () => {
 		expect( counterReset( 11 ) ).toBe( 'list-item 10' );
 		expect( counterReset( 1 ) ).toBe( 'list-item 0' );
 		expect( counterReset( 0 ) ).toBe( 'list-item 0' );
+	} );
+} );
+
+describe( 'facetSize', () => {
+	it( 'asks for all values of an expanded facet, tree or not', () => {
+		const trees = { subject: ' › ' };
+		expect( facetSize( trees, 'author' ) ).toBe( 10 );
+		expect( facetSize( trees, 'subject' ) ).toBe( 50 );
+		expect( facetSize( trees, 'author', { author: true } ) ).toBe(
+			ALL_FACET_SIZE
+		);
+		expect( facetSize( trees, 'subject', { subject: true } ) ).toBe(
+			ALL_FACET_SIZE
+		);
+		expect( facetSize( trees, 'author', { author: false } ) ).toBe( 10 );
+	} );
+
+	it( 'is used for the main and the disjunctive facet requests', () => {
+		const ctx = {
+			...baseCtx,
+			postType: 'post',
+			selected: { post_author: [ '14' ] },
+			expanded: { post_author: true },
+		};
+		const size = ( facets, field ) =>
+			facets.find( ( f ) => f.field === field ).size;
+		expect( size( buildPayload( ctx ).facets, 'post_author' ) ).toBe(
+			ALL_FACET_SIZE
+		);
+		expect( size( buildPayload( ctx ).facets, 'taxonomy_category' ) ).toBe(
+			10
+		);
+		const [ author ] = disjunctiveFacetPayloads( ctx );
+		expect( author.payload.facets[ 0 ].size ).toBe( ALL_FACET_SIZE );
+	} );
+} );
+
+describe( 'bucketMatches', () => {
+	const bucket = { value: '42', label: 'Ørnulf Åsen' };
+
+	it( 'matches the label or value without regard to case', () => {
+		expect( bucketMatches( bucket, 'åSEN' ) ).toBe( true );
+		expect( bucketMatches( bucket, '42' ) ).toBe( true );
+		expect( bucketMatches( bucket, 'berg' ) ).toBe( false );
+	} );
+
+	it( 'matches everything for an empty filter', () => {
+		expect( bucketMatches( bucket, '  ' ) ).toBe( true );
+		expect( bucketMatches( bucket, undefined ) ).toBe( true );
 	} );
 } );

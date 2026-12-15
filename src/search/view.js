@@ -15,6 +15,7 @@ import {
 	IDLE_COUNT_MS,
 	buildFacetGroups,
 	buildPayload,
+	bucketMatches,
 	counterReset,
 	disjunctiveFacetPayloads,
 	mergeFacetOverrides,
@@ -156,6 +157,39 @@ const { state, actions } = store( 'loupe-search/search', {
 			const ctx = getContext();
 			return profileFor( ctx.profiles, ctx.postType ).date;
 		},
+		get bucketHidden() {
+			const ctx = getContext();
+			return (
+				ctx.group.expanded &&
+				! bucketMatches(
+					ctx.bucket,
+					ctx.facetFilter[ ctx.group.field ]
+				)
+			);
+		},
+		get showAllHidden() {
+			const { group } = getContext();
+			return ! group.more && ! group.expanded;
+		},
+		get showAllText() {
+			const { group } = getContext();
+			return group.expanded
+				? state.i18n.showFewer
+				: format( state.i18n.showAll, group.total );
+		},
+		get facetFilterValue() {
+			const ctx = getContext();
+			return ctx.facetFilter[ ctx.group.field ] || '';
+		},
+		get facetFilterLabel() {
+			return format( state.i18n.filterFacet, getContext().group.label );
+		},
+		get facetTruncatedText() {
+			const { group } = getContext();
+			return group.expanded && group.more
+				? format( state.i18n.facetTruncated, group.shown, group.total )
+				: '';
+		},
 		get bucketChecked() {
 			const ctx = getContext();
 			const values = selectedValues( ctx.selected, ctx.group.field );
@@ -245,6 +279,22 @@ const { state, actions } = store( 'loupe-search/search', {
 			ctx.selected = { ...ctx.selected, [ field ]: current };
 			ctx.page = 1;
 			actions.search( false );
+		},
+
+		toggleShowAll() {
+			const ctx = getContext();
+			const field = ctx.group.field;
+			ctx.expanded = { ...ctx.expanded, [ field ]: ! ctx.group.expanded };
+			ctx.facetFilter = { ...ctx.facetFilter, [ field ]: '' };
+			actions.search( false );
+		},
+
+		setFacetFilter( event ) {
+			const ctx = getContext();
+			ctx.facetFilter = {
+				...ctx.facetFilter,
+				[ ctx.group.field ]: event.target.value,
+			};
 		},
 
 		clearFacets() {
@@ -354,7 +404,8 @@ const { state, actions } = store( 'loupe-search/search', {
 					ctx.selected,
 					ctx.facetLabels,
 					ctx.valueLabels,
-					ctx.facetTrees
+					ctx.facetTrees,
+					ctx.expanded
 				);
 			} catch {
 				if ( id === ctx.requestId ) {

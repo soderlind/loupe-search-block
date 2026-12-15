@@ -52,6 +52,10 @@ All selectors below are scoped to the block wrapper. Add your custom class befor
 | `.loupe-search-block__facet` | A facet fieldset |
 | `.loupe-search-block__facet-option` | A facet checkbox and its label/count. In a tree facet, `[data-depth="0"]` is a parent and `[data-depth="1"]` a child |
 | `.loupe-search-block__count` | Facet result count |
+| `.loupe-search-block__facet-options` | A facet's values; `.is-expanded` after **Show all** (scrolls at `max-height: 20rem`) |
+| `.loupe-search-block__facet-filter` | Search box that filters an expanded facet's values |
+| `.loupe-search-block__facet-note` | Note when an expanded facet has more values than were loaded |
+| `.loupe-search-block__show-all` | **Show all (N)** / **Show fewer** button |
 | `.loupe-search-block__main` | Main results and pagination column |
 | `.loupe-search-block__results` | Results list. Its `start` attribute and an inline `counter-reset: list-item <start − 1>` follow the page, so `counter(list-item)` continues across pages. Don't override `counter-reset` on this list |
 | `.loupe-search-block__result` | Individual result |

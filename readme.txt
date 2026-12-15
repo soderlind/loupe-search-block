@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
 Requires Plugins: loupe-search
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPL-2.0-or-later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -56,6 +56,9 @@ Yes, if Search insights is enabled in Loupe Search. Only the query a visitor set
 `lq` (query), `lpage` (page), `ltype` (post type), `lsort` (sort), `lfrom` and `lto` (dates), and one `lf_<field>=<value>` per checked facet value. They never clash with WordPress query vars. The URL is updated with `history.replaceState`, so searching adds no history entries. Only the first block on a page uses the URL.
 
 == Changelog ==
+
+= 1.6.0 =
+* New: *Show all (N)* under a facet with more values than shown: up to 1,000 values in a scrolling list with a filter box. Needs Loupe Search 1.9.0 or later.
 
 = 1.5.0 =
 * New: the search (query, page, post type, sort, dates and facets) is kept in the page URL, so Back, reload and shared links restore it. The query is filled in on the server.

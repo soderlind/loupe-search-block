@@ -23,13 +23,15 @@ https://github.com/user-attachments/assets/2a1d6865-4ebb-41eb-9a22-ca9ca5e46bdb
 
 The checkbox filters are also called **facets**. Each value shows a matching-result count. You choose which filters visitors see. Ticking several values in one filter shows results matching any of them; ticking values in different filters shows results matching all of them.
 
+A filter shows its 10 most common values (50 for a tree). When it has more, **Show all (N)** under it loads up to 1,000 values in a scrolling list with a box to filter them by name; **Show fewer** goes back. With more than 1,000 values a note says how many are shown. This needs Loupe Search 1.9.0 or later; older versions show no button.
+
 Without JavaScript, the block still works as a standard search form. If Loupe Search's Search insights is enabled, only settled or submitted queries are counted, rather than every keystroke.
 
 ## Requirements
 
 - WordPress 7.0 or later
 - PHP 8.3 or later
-- [Loupe Search](https://wordpress.org/plugins/loupe-search/) 1.4.0 or later, installed and active
+- [Loupe Search](https://wordpress.org/plugins/loupe-search/) 1.4.0 or later, installed and active (1.9.0 or later for **Show all**)
 
 Loupe Search builds the search index; this add-on provides the search block.
 
