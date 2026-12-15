@@ -214,6 +214,7 @@ export function disjunctiveFacetPayloads( ctx ) {
  *
  * A selected value can fall outside an override's top buckets; it then keeps
  * its bucket from the main response so its count is not shown as zero.
+ * `loaded` keeps the number of buckets the override returned.
  *
  * @param {Object} facets    Facets from the main response.
  * @param {Array}  overrides [field, facet] pairs; facet is undefined when its request failed.
@@ -235,7 +236,11 @@ export function mergeFacetOverrides( facets, overrides, selected ) {
 				buckets.push( bucket );
 			}
 		} );
-		merged[ field ] = { ...facet, buckets };
+		merged[ field ] = {
+			...facet,
+			buckets,
+			loaded: ( facet.buckets || [] ).length,
+		};
 	} );
 	return merged;
 }
@@ -399,7 +404,10 @@ export function buildFacetGroups(
 			bucket( String( b.value ), Number( b.count ) || 0 )
 		);
 		const total = Number( facet.total ) || 0;
-		const shown = buckets.length;
+		// Buckets Loupe Search returned, not selected values added afterwards.
+		const shown = Number.isInteger( facet.loaded )
+			? facet.loaded
+			: buckets.length;
 		const more = total > shown;
 		const seen = new Set( buckets.map( ( b ) => b.value ) );
 		selectedValues( selected, field ).forEach( ( value ) => {

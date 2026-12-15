@@ -369,6 +369,7 @@ describe( 'mergeFacetOverrides', () => {
 			{ value: 'News', count: 9 },
 			{ value: 'Rare', count: 2 },
 		] );
+		expect( merged.taxonomy_category.loaded ).toBe( 1 );
 		expect( merged.post_author ).toBe( main.post_author );
 	} );
 
@@ -521,6 +522,45 @@ describe( 'buildFacetGroups', () => {
 				{}
 			)[ 0 ]
 		).toMatchObject( { more: false, expanded: false } );
+	} );
+
+	it( 'counts only loaded values when a selected value was merged in', () => {
+		const merged = mergeFacetOverrides(
+			{
+				author: {
+					buckets: [ { value: 'Rare', count: 1 } ],
+					total: 1500,
+				},
+			},
+			[
+				[
+					'author',
+					{
+						buckets: [
+							{ value: 'Aasen', count: 3 },
+							{ value: 'Berg', count: 2 },
+						],
+						total: 1500,
+					},
+				],
+			],
+			{ author: [ 'Rare' ] }
+		);
+		const [ group ] = buildFacetGroups(
+			[ 'author' ],
+			merged,
+			{ author: [ 'Rare' ] },
+			{},
+			{},
+			{},
+			{ author: true }
+		);
+		expect( group.buckets.map( ( b ) => b.value ) ).toEqual( [
+			'Aasen',
+			'Berg',
+			'Rare',
+		] );
+		expect( group ).toMatchObject( { shown: 2, total: 1500, more: true } );
 	} );
 
 	it( 'labels values, e.g. author IDs with names, and falls back to the value', () => {
