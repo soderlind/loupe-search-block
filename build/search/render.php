@@ -158,6 +158,7 @@ $loupe_wrapper = get_block_wrapper_attributes( [ 'class' => 'loupe-search-block'
 				class="loupe-search-block__input"
 				type="search"
 				name="s"
+				maxlength="<?php echo esc_attr( (string) Url_State::MAX_QUERY ); ?>"
 				autocomplete="off"
 				placeholder="<?php echo esc_attr( $loupe_placeholder ); ?>"
 				aria-controls="<?php echo esc_attr( $loupe_uid ); ?>-results"

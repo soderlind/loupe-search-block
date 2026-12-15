@@ -811,6 +811,33 @@ describe( 'URL state', () => {
 		);
 		expect( cleanUrlQuery( null ) ).toBe( '' );
 	} );
+
+	it( 'searches and writes the same capped query it restores', () => {
+		const long = 'ø'.repeat( 300 );
+		const capped = 'ø'.repeat( 256 );
+		const ctx = { ...urlCtx, q: long };
+		const query = writeUrlState( new URLSearchParams(), ctx );
+		expect( query.get( 'lq' ) ).toBe( capped );
+		expect( buildPayload( ctx ).q ).toBe( capped );
+		expect( readUrlState( query, urlCtx ).q ).toBe( capped );
+	} );
+
+	it( 'ignores dates that do not exist', () => {
+		const read = ( query ) =>
+			readUrlState( new URLSearchParams( query ), urlCtx );
+		expect( read( 'lq=x&lfrom=2026-02-31&lto=2026-99-99' ) ).toMatchObject(
+			{ dateFrom: '', dateTo: '' }
+		);
+		expect( read( 'lq=x&lfrom=2024-02-29' ).dateFrom ).toBe( '2024-02-29' );
+		expect( read( 'lq=x&lfrom=2023-02-29' ).dateFrom ).toBe( '' );
+		expect( dateRangeItems( '2026-02-31', '2026-13-01' ) ).toEqual( [] );
+		expect(
+			writeUrlState( new URLSearchParams(), {
+				...urlCtx,
+				dateFrom: '2026-04-31',
+			} ).has( 'lfrom' )
+		).toBe( false );
+	} );
 } );
 
 describe( 'counterReset', () => {

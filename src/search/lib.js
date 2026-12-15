@@ -14,6 +14,27 @@ export const DATE_FIELD = 'post_date';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Whether a value is an existing calendar date in `YYYY-MM-DD` form. Rejects
+ * values such as `2026-02-31`, which native date inputs show as empty.
+ *
+ * @param {*} value Value.
+ * @return {boolean} True for a valid date.
+ */
+export function isValidDate( value ) {
+	if ( typeof value !== 'string' || ! DATE_PATTERN.test( value ) ) {
+		return false;
+	}
+	const [ year, month, day ] = value.split( '-' ).map( Number );
+	const date = new Date( Date.UTC( year, month - 1, day ) );
+	return (
+		year >= 1 &&
+		date.getUTCFullYear() === year &&
+		date.getUTCMonth() === month - 1 &&
+		date.getUTCDate() === day
+	);
+}
+
 const SORTS = {
 	newest: [ { by: 'post_date', order: 'desc' } ],
 	oldest: [ { by: 'post_date', order: 'asc' } ],
@@ -64,7 +85,7 @@ export function profileFor( profiles, postType ) {
  */
 export function dateRangeItems( from, to ) {
 	const items = [];
-	if ( DATE_PATTERN.test( from || '' ) ) {
+	if ( isValidDate( from ) ) {
 		items.push( {
 			type: 'pred',
 			field: DATE_FIELD,
@@ -72,7 +93,7 @@ export function dateRangeItems( from, to ) {
 			value: from,
 		} );
 	}
-	if ( DATE_PATTERN.test( to || '' ) ) {
+	if ( isValidDate( to ) ) {
 		items.push( {
 			type: 'pred',
 			field: DATE_FIELD,
@@ -95,7 +116,7 @@ export function dateRangeItems( from, to ) {
 export function buildPayload( ctx, opts = {} ) {
 	const profile = profileFor( ctx.profiles, ctx.postType );
 	const payload = {
-		q: String( ctx.q || '' ).trim(),
+		q: cleanUrlQuery( ctx.q ),
 		postTypes:
 			ctx.postType && ctx.postType !== 'all' ? [ ctx.postType ] : 'all',
 		page: {
@@ -534,7 +555,8 @@ const URL_MAX_VALUES = 50;
 const URL_MAX_PAGE = 10000;
 
 /**
- * Clean a query read from the URL: no control characters, trimmed and capped.
+ * Clean a query: no control characters, trimmed and capped. Searches, URL
+ * writes and URL reads all use it, so a shared link repeats the same search.
  *
  * @param {*} value Raw value.
  * @return {string} Query.
@@ -579,7 +601,7 @@ export function writeUrlState( params, ctx ) {
 			out.append( key, value );
 		}
 	}
-	const q = String( ctx.q ?? '' ).trim();
+	const q = cleanUrlQuery( ctx.q );
 	if ( ! q ) {
 		return out;
 	}
@@ -596,10 +618,10 @@ export function writeUrlState( params, ctx ) {
 		out.set( URL_PARAMS.sort, ctx.sort );
 	}
 	if ( ctx.showDate && profile.date ) {
-		if ( DATE_PATTERN.test( ctx.dateFrom || '' ) ) {
+		if ( isValidDate( ctx.dateFrom ) ) {
 			out.set( URL_PARAMS.dateFrom, ctx.dateFrom );
 		}
-		if ( DATE_PATTERN.test( ctx.dateTo || '' ) ) {
+		if ( isValidDate( ctx.dateTo ) ) {
 			out.set( URL_PARAMS.dateTo, ctx.dateTo );
 		}
 	}
@@ -659,8 +681,8 @@ export function readUrlState( params, ctx ) {
 	if ( ctx.showDate && profile.date ) {
 		const from = params.get( URL_PARAMS.dateFrom ) || '';
 		const to = params.get( URL_PARAMS.dateTo ) || '';
-		state.dateFrom = DATE_PATTERN.test( from ) ? from : '';
-		state.dateTo = DATE_PATTERN.test( to ) ? to : '';
+		state.dateFrom = isValidDate( from ) ? from : '';
+		state.dateTo = isValidDate( to ) ? to : '';
 	}
 
 	const page = params.get( URL_PARAMS.page ) || '';
