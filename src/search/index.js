@@ -269,6 +269,7 @@ function Edit( { attributes, setAttributes } ) {
 		defaultSort,
 		showExcerpt,
 		highlight,
+		syncUrl,
 	} = attributes;
 
 	const sortOptions = allSorts.map( ( value ) => ( {
@@ -306,6 +307,20 @@ function Edit( { attributes, setAttributes } ) {
 						max={ 50 }
 						onChange={ ( value ) =>
 							setAttributes( { perPage: value || 10 } )
+						}
+					/>
+					<ToggleControl
+						label={ __(
+							'Keep search in the URL',
+							'loupe-search-block'
+						) }
+						help={ __(
+							'Back, reload and shared links show the same results. Only the first search block on a page uses the URL.',
+							'loupe-search-block'
+						) }
+						checked={ syncUrl }
+						onChange={ ( value ) =>
+							setAttributes( { syncUrl: value } )
 						}
 					/>
 				</PanelBody>

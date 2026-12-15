@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
 Requires Plugins: loupe-search
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPL-2.0-or-later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -25,6 +25,7 @@ Loupe Search Block is an add-on to [Loupe Search](https://wordpress.org/plugins/
 * Published date range filter (From / To), when `post_date` is *Filterable*. Off by default.
 * Sort by relevance, newest, oldest, or title A–Z / Z–A. Only sort options allowed in Settings → Loupe Search are shown.
 * Highlighted snippets around the matched words.
+* The search is kept in the page URL (`lq`, `lpage`, `ltype`, `lsort`, `lfrom`, `lto`, `lf_<field>`), so Back, reload and shared links show the same results. Turn it off with the block's *Keep search in the URL* setting.
 * Works without JavaScript: the block falls back to a plain search form.
 * Only the query a visitor settles on is counted in Loupe Search's Search insights.
 
@@ -50,7 +51,16 @@ Title sorting needs `post_title` to be *Sortable* in Settings → Loupe Search �
 
 Yes, if Search insights is enabled in Loupe Search. Only the query a visitor settles on, or submits with Enter, is counted.
 
+= Which URL parameters does the block use? =
+
+`lq` (query), `lpage` (page), `ltype` (post type), `lsort` (sort), `lfrom` and `lto` (dates), and one `lf_<field>=<value>` per checked facet value. They never clash with WordPress query vars. The URL is updated with `history.replaceState`, so searching adds no history entries. Only the first block on a page uses the URL.
+
 == Changelog ==
+
+= 1.5.0 =
+* New: the search (query, page, post type, sort, dates and facets) is kept in the page URL, so Back, reload and shared links restore it. The query is filled in on the server.
+* New: *Keep search in the URL* block setting (`syncUrl`), on by default.
+* Fix: result numbers on page 2 and later no longer show 1–10 in Chrome when the list items are reused.
 
 = 1.4.0 =
 * New: Filter heading setting with a Reset button that clears all checked facets.

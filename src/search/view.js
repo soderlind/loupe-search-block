@@ -15,14 +15,17 @@ import {
 	IDLE_COUNT_MS,
 	buildFacetGroups,
 	buildPayload,
+	counterReset,
 	disjunctiveFacetPayloads,
 	mergeFacetOverrides,
 	normalizeQuery,
 	profileFor,
 	pruneSelected,
+	readUrlState,
 	selectedValues,
 	format,
 	toResult,
+	writeUrlState,
 } from './lib';
 
 // Timers per block instance, keyed by the block's uid.
@@ -47,6 +50,33 @@ function reset( ctx ) {
 	ctx.loading = false;
 	ctx.error = false;
 	ctx.searched = false;
+	syncUrl( ctx );
+}
+
+/**
+ * Mirror the search state in the page URL. Uses replaceState, so searching
+ * adds no history entries; Back returns to the URL of the last search.
+ *
+ * @param {Object} ctx Block context.
+ */
+function syncUrl( ctx ) {
+	if ( ! ctx.syncUrl ) {
+		return;
+	}
+	try {
+		const url = new URL( window.location.href );
+		const params = writeUrlState( url.searchParams, ctx ).toString();
+		const next = url.pathname + ( params ? '?' + params : '' ) + url.hash;
+		const current =
+			window.location.pathname +
+			window.location.search +
+			window.location.hash;
+		if ( next !== current ) {
+			window.history.replaceState( window.history.state, '', next );
+		}
+	} catch {
+		// The URL is a convenience; never let it break the search.
+	}
 }
 
 function request( payload, signal ) {
@@ -95,6 +125,9 @@ const { state, actions } = store( 'loupe-search/search', {
 		get resultStart() {
 			const ctx = getContext();
 			return ( Math.max( 1, ctx.page ) - 1 ) * ctx.perPage + 1;
+		},
+		get counterReset() {
+			return counterReset( state.resultStart );
 		},
 		get hasSelection() {
 			const ctx = getContext();
@@ -263,6 +296,7 @@ const { state, actions } = store( 'loupe-search/search', {
 			// aborted if they lag the main response by more than FACET_TIMEOUT_MS.
 			const facetAbort = new AbortController();
 			let facetTimer;
+			let clampTo = 0;
 			try {
 				const facetRequests = disjunctiveFacetPayloads( ctx ).map(
 					( { field, payload } ) =>
@@ -275,6 +309,11 @@ const { state, actions } = store( 'loupe-search/search', {
 					buildPayload( ctx, { countSearch } )
 				);
 				if ( ! response.ok ) {
+					if ( response.status === 400 && ctx.page > 1 ) {
+						// E.g. a restored page deeper than Loupe Search allows.
+						clampTo = 1;
+						return;
+					}
 					throw new Error( String( response.status ) );
 				}
 				const data = yield response.json();
@@ -292,6 +331,13 @@ const { state, actions } = store( 'loupe-search/search', {
 					return;
 				}
 
+				const totalPages = Number( data.pagination?.total_pages ) || 0;
+				if ( totalPages > 0 && ctx.page > totalPages ) {
+					// A restored or stale page beyond the last one.
+					clampTo = totalPages;
+					return;
+				}
+
 				const opts = {
 					highlight: ctx.highlight,
 					showExcerpt: ctx.showExcerpt,
@@ -301,7 +347,7 @@ const { state, actions } = store( 'loupe-search/search', {
 					toResult( hit, opts, document )
 				);
 				ctx.total = Number( data.pagination?.total ) || 0;
-				ctx.totalPages = Number( data.pagination?.total_pages ) || 0;
+				ctx.totalPages = totalPages;
 				ctx.facetGroups = buildFacetGroups(
 					profileFor( ctx.profiles, ctx.postType ).facets,
 					facets,
@@ -321,8 +367,14 @@ const { state, actions } = store( 'loupe-search/search', {
 				clearTimeout( facetTimer );
 				facetAbort.abort();
 				if ( id === ctx.requestId ) {
-					ctx.loading = false;
-					ctx.searched = true;
+					if ( clampTo ) {
+						ctx.page = clampTo;
+						actions.search( false );
+					} else {
+						ctx.loading = false;
+						ctx.searched = true;
+						syncUrl( ctx );
+					}
 				}
 			}
 		},
@@ -349,7 +401,20 @@ const { state, actions } = store( 'loupe-search/search', {
 
 	callbacks: {
 		init() {
-			getContext().ready = true;
+			const ctx = getContext();
+			ctx.ready = true;
+			if ( ! ctx.syncUrl ) {
+				return;
+			}
+			const restored = readUrlState(
+				new URLSearchParams( window.location.search ),
+				ctx
+			);
+			if ( ! restored.q ) {
+				return;
+			}
+			Object.assign( ctx, restored );
+			actions.search( false );
 		},
 		renderTitle() {
 			const { ref } = getElement();

@@ -10,6 +10,7 @@ test.beforeAll( () => {
 	pages.titleDesc = createBlockPage( 'LSB acceptance title desc', { defaultSort: 'title_desc' } );
 	pages.dates = createBlockPage( 'LSB acceptance dates', { showDateFilter: true } );
 	pages.paged = createBlockPage( 'LSB acceptance paged', { perPage: 5 } );
+	pages.noUrl = createBlockPage( 'LSB acceptance no url', { syncUrl: false } );
 } );
 
 test.afterAll( () => {
@@ -35,7 +36,8 @@ test.describe( 'Search basics', () => {
 		await block.input.pressSequentially( KEYWORD );
 		await block.input.press( 'Enter' );
 		await block.expectCount( 14 );
-		await expect( page ).toHaveURL( pages.basic.url );
+		// No navigation: the query is only added to the URL.
+		await expect( page ).toHaveURL( `${ pages.basic.url }?lq=${ KEYWORD }` );
 	} );
 
 	test( 'AC-03 a query without matches shows "No results found."', async ( { page } ) => {
@@ -173,6 +175,10 @@ test.describe( 'Date range, pagination and fallbacks', () => {
 		await expect( pager ).toContainText( 'Page 2 of 3' );
 		await expect( block.titles ).toHaveText( sorted.slice( 5, 10 ) );
 		await expect( prev ).toBeEnabled();
+		// Numbering continues; counter-reset makes browsers recount list items.
+		const list = block.root.locator( '.loupe-search-block__results' );
+		await expect( list ).toHaveAttribute( 'start', '6' );
+		await expect( list ).toHaveCSS( 'counter-reset', 'list-item 5' );
 
 		await next.click();
 		await expect( pager ).toContainText( 'Page 3 of 3' );
@@ -203,6 +209,63 @@ test.describe( 'Date range, pagination and fallbacks', () => {
 		await block.option( 'Authors', 'per' ).check();
 		await block.expectCount( 10, 5 );
 		await expect( pager ).toContainText( 'Page 1 of 2' );
+	} );
+
+	test( 'AC-23 reload and Back restore the search from the URL', async ( { page } ) => {
+		const block = new SearchBlock( page );
+		const pager = block.root.getByRole( 'navigation', { name: 'Search results pages' } );
+		const alphaPosts = sorted.filter( ( t ) => [ 'Apple', 'Banana', 'Cherry', 'Date', 'Elder', 'Fig', 'Grape' ].includes( t.split( ' ' )[ 1 ] ) );
+
+		await block.open( pages.paged.url );
+		const historyLength = await page.evaluate( () => history.length );
+		await block.search( KEYWORD );
+		await block.expectCount( 14, 5 );
+		await block.select( 'Type' ).selectOption( { label: 'Posts' } );
+		await block.select( 'Sort by' ).selectOption( { label: 'Title A–Z' } );
+		await block.option( 'Categories', 'Acc Alpha' ).check();
+		await block.expectCount( 7, 5 );
+		await pager.getByRole( 'button', { name: 'Next' } ).click();
+		await expect( pager ).toContainText( 'Page 2 of 2' );
+		await expect( page ).toHaveURL(
+			`${ pages.paged.url }?lq=${ KEYWORD }&ltype=post&lsort=title_asc&lf_taxonomy_category=Acc+Alpha&lpage=2`
+		);
+		expect( await page.evaluate( () => history.length ) ).toBe( historyLength );
+
+		const restored = async () => {
+			await expect( block.input ).toHaveValue( KEYWORD );
+			await expect( pager ).toContainText( 'Page 2 of 2' );
+			await expect( block.titles ).toHaveText( alphaPosts.slice( 5 ) );
+			await expect( block.option( 'Categories', 'Acc Alpha' ) ).toBeChecked();
+			await expect( block.select( 'Sort by' ) ).toHaveValue( 'title_asc' );
+		};
+		await page.reload();
+		await restored();
+
+		await block.titles.first().click();
+		await page.waitForURL( ( url ) => ! url.href.startsWith( pages.paged.url ) );
+		await page.goBack();
+		await restored();
+
+		await block.input.fill( '' );
+		await expect( page ).toHaveURL( pages.paged.url );
+	} );
+
+	test( 'AC-24 invalid URL values are ignored and the page is clamped', async ( { page } ) => {
+		const block = new SearchBlock( page );
+		await page.goto( `${ pages.paged.url }?lq=${ KEYWORD }&lpage=9&lsort=bogus&ltype=nope&lf_nope=x&keep=1` );
+		await expect( block.input ).toHaveValue( KEYWORD );
+		await expect( block.root.getByRole( 'navigation', { name: 'Search results pages' } ) ).toContainText( 'Page 3 of 3' );
+		await expect( block.results ).toHaveCount( 4 );
+		await expect( page ).toHaveURL( `${ pages.paged.url }?keep=1&lq=${ KEYWORD }&lpage=3` );
+	} );
+
+	test( 'AC-25 with "Keep search in the URL" off the URL is left alone', async ( { page } ) => {
+		const block = new SearchBlock( page );
+		await block.open( `${ pages.noUrl.url }?lq=${ KEYWORD }` );
+		await expect( block.input ).toHaveValue( '' );
+		await block.search( KEYWORD );
+		await block.expectCount( 14 );
+		await expect( page ).toHaveURL( `${ pages.noUrl.url }?lq=${ KEYWORD }` );
 	} );
 
 	test.describe( 'without JavaScript', () => {

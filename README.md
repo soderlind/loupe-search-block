@@ -19,6 +19,7 @@ https://github.com/user-attachments/assets/2a1d6865-4ebb-41eb-9a22-ca9ca5e46bdb
 - **Choose a date range.** Find content published between two dates.
 - **Change the order.** Sort by relevance, newest, oldest, or title.
 - **Browse more results.** Move between result pages without reloading the page.
+- **Come back to the same search.** The search is kept in the page URL, so Back, reload, bookmarks and shared links show the same results, page and filters.
 
 The checkbox filters are also called **facets**. Each value shows a matching-result count. You choose which filters visitors see. Ticking several values in one filter shows results matching any of them; ticking values in different filters shows results matching all of them.
 
@@ -55,6 +56,7 @@ The editor canvas previews the search form and controls enabled for that block. 
 | Label | Search | Text above the search input |
 | Placeholder | Search… | Hint shown inside the empty input |
 | Results per page | 10 | Choose 1–50 in the editor |
+| Keep search in the URL | On | Keeps the query, page, type, sort, dates and facets in the page URL. See [Search state in the URL](#search-state-in-the-url) |
 | Post type filter | On | Lets visitors choose Posts, Pages, or another indexed content type; hidden if only one is indexed |
 | Taxonomy facets | On | Checkbox filters for categories, tags, and custom taxonomies |
 | Author filter | On | Checkbox filter showing author names |
@@ -71,6 +73,25 @@ You can also adjust alignment, spacing, and text/background colors with the edit
 
 **Why might a filter be missing?** It needs an eligible field marked **Filterable**, matching results, and its block switch enabled. With **All types** selected, a field must be available for *every* searched content type. [See the troubleshooting guide](TUTORIAL.md#troubleshooting).
 
+
+### Search state in the URL
+
+After each search the block updates the page URL with `history.replaceState`, so typing adds no history entries. Back from a result, reload, a bookmark or a shared link restores the search and runs it. Clearing the input removes the parameters. Other query parameters are kept.
+
+| Parameter | Value |
+| --- | --- |
+| `lq` | The query. The server also reads it to fill in the input before the script runs |
+| `lpage` | Result page, left out on page 1 |
+| `ltype` | Post type, left out for All types |
+| `lsort` | `newest`, `oldest`, `title_asc`, `title_desc` or `relevance`; left out when it is the block's default sort |
+| `lfrom`, `lto` | Published date range, `YYYY-MM-DD` |
+| `lf_<field>` | One parameter per checked facet value, e.g. `lf_taxonomy_category=Acc+Alpha&lf_taxonomy_category=News`. Values may contain commas, spaces and any characters |
+
+Example: `/search/?lq=rett&ltype=post&lf_post_author=7&lpage=2`.
+
+The names are prefixed with `l` so they never clash with WordPress query vars such as `s`, `page` or `order`. Values the block cannot use are ignored on load: unknown post types, sorts and facet fields, controls the block hides, invalid dates and pages below 1. A page beyond the last one is moved to the last page once the results load, and a page deeper than Loupe Search allows falls back to page 1.
+
+Only the first block on a page with **Keep search in the URL** on uses the URL; other blocks keep their search to themselves. Turn the setting off for a block that should not touch the URL, for example a small search in a sidebar.
 
 ## Developer notes
 

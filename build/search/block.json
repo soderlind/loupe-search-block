@@ -97,6 +97,10 @@
     "highlight": {
       "type": "boolean",
       "default": true
+    },
+    "syncUrl": {
+      "type": "boolean",
+      "default": true
     }
   },
   "editorScript": "file:./index.js",
